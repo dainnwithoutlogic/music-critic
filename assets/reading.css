@@ -1,0 +1,68 @@
+/* The essay stays in the author's order. The index only changes where reading starts. */
+html {scroll-padding-top:18px}
+html:has(.player:not([hidden])) {scroll-padding-top:106px}
+.reading {margin-top:38px}
+.reading:has(.reading-index) {display:grid;grid-template-columns:21% minmax(0,1fr);gap:4%;align-items:start}
+.reading-index {position:sticky;top:20px;max-height:calc(100dvh - 42px);overflow:auto;
+  padding:10px 6px 12px 0;border-top:1.4px solid #667873;scrollbar-width:thin}
+.player:not([hidden])~.reading .reading-index {top:106px;max-height:calc(100dvh - 126px)}
+.reading-index strong {display:flex;gap:12px;align-items:baseline;color:var(--red);margin-bottom:10px}
+.reading-index small {font:12px var(--mono);letter-spacing:.12em}
+.reading-index a {display:flex;align-items:baseline;gap:9px;padding:9px 4px 9px 0;
+  color:var(--text);font-size:14px;line-height:1.6;text-decoration:none}
+.reading-index i {flex:none;white-space:nowrap;font:600 12px var(--mono);color:var(--muted)}
+.reading-index a[aria-current],.reading-index a:hover,.reading-index a[aria-current] i {
+  color:var(--red);font-weight:700}
+.reading-index a:focus-visible {outline-offset:-2px}
+.reading-index select {display:none}
+.reading>section {min-width:0}
+.reading .topics {margin-top:0}
+.reading .dimension summary {grid-template-columns:minmax(0,1fr) 24px;padding:22px 0;gap:10px}
+.reading .dimension .heading {grid-column:1;grid-row:1;font-size:22px}
+.reading .dimension .plus {grid-column:2;grid-row:1}
+.reading .dimension .body,.reading .preface {
+  max-width:46em;margin:0 12px 34px 0;font-size:17px;line-height:1.95;text-wrap:pretty}
+.reading .preface {margin:22px 0 28px}
+.reading .body :is(h1,h2,h3,h4) {
+  display:block;margin:1.35em 0 .5em;font:800 1.16em/1.65 var(--serif);color:var(--ink);break-after:avoid}
+.reading .body>:first-child {margin-top:0}
+.reading .body pre {padding:15px 20px;background:#e9ede7;line-height:1.5}
+.reading .body pre code {font-size:.9em}
+.reading .body table {font-size:15px}
+.reading .body table :is(th,td):has(.listen-word:only-child) {width:auto}
+.reading .body tr>*:first-child:has(.listen-word:only-child) {white-space:nowrap;width:1%}
+:is(.reading,.hero) a:not(.poster,.reading-index a) {color:var(--red);text-underline-offset:4px}
+@media(max-width:950px) {
+  .reading:has(.reading-index) {display:block}
+  .reading .reading-index,.player:not([hidden])~.reading .reading-index {
+    top:0;max-height:none;padding:7px 0;background:var(--paper);border:0;z-index:2}
+  .player:not([hidden])~.reading .reading-index {top:86px}
+  .reading-index:has(select) :is(a,strong) {display:none}
+  .reading-index select {display:block;width:100%;padding:9px 12px;border:1px solid #b5c1b8;
+    background:var(--paper);font:600 14px var(--sans);color:var(--ink);text-overflow:ellipsis}
+  .reading .topics {margin-top:12px}
+  html:has(.reading-index) {scroll-padding-top:67px}
+  html:has(.player:not([hidden])):has(.reading-index) {scroll-padding-top:150px}
+}
+@media(max-width:720px) {
+  .reading {margin-top:23px}
+  .player:not([hidden])~.reading .reading-index {top:66px}
+  html:has(.player:not([hidden])) {scroll-padding-top:78px}
+  html:has(.player:not([hidden])):has(.reading-index) {scroll-padding-top:129px}
+  .reading .dimension summary {padding:18px 0}
+  .reading .dimension .heading {font-size:19px}
+  .reading .dimension .body,.reading .preface {font-size:16px;margin-right:0;margin-bottom:22px}
+  .reading .body table {font-size:13px}
+  .reading .body tr>*:first-child:has(.listen-word:only-child) {min-width:7em;white-space:normal}
+  .reading .body tr>*:first-child>.listen-word:only-child {font-size:12px}
+}
+@media print {
+  .reading:has(.reading-index) {display:block;margin-top:20px}
+  .reading .reading-index {display:none}
+  .reading .topics {break-after:avoid}
+  .reading article {break-inside:auto}
+  .reading .dimension .heading {font-size:15pt}
+  .reading .dimension summary {padding:12px 0;min-height:0;break-after:avoid}
+  .reading .dimension .body,.reading .preface {max-width:none;margin:0 0 14pt;font-size:11pt;line-height:1.65}
+  .reading .body table {font-size:10pt}
+}

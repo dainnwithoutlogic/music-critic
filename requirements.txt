@@ -1,0 +1,4 @@
+markdown-it-py>=3,<5
+requests>=2.31,<3
+numpy>=1.26
+PyAudioWPatch>=0.2.12.6; sys_platform == "win32"

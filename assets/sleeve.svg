@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" aria-hidden="true">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#ebdcbc"/><stop offset=".69" stop-color="#fff3d9"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#e8dbc0"/><stop offset="1" stop-color="#709397"/>
+    </linearGradient>
+    <linearGradient id="fog" x2="0" y2="1">
+      <stop stop-color="#ede3cb" stop-opacity="0"/><stop offset="1" stop-color="#fff1ce" stop-opacity=".48"/>
+    </linearGradient>
+    <filter id="ink" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <path id="bird" d="M0 0Q7 -3 11 2Q15 -5 22 -6Q14 -2 11 5Q6 0 0 0Z"/>
+  </defs>
+  <path fill="url(#paper)" d="M0 0H400V400H0Z"/>
+  <circle cx="255" cy="148" r="85" fill="#e65329"/>
+  <path fill="#f5e5bf" opacity=".54" d="M0 159l272 -7 -57 4 124 -1 -230 9ZM400 120l-124 4 84 -1 -46 4 86 -3Z"/>
+  <g fill="#132d36">
+    <use href="#bird" transform="translate(123 99) rotate(-12) scale(.63)"/>
+    <use href="#bird" transform="translate(154 88) rotate(9) scale(.47)"/>
+    <use href="#bird" transform="translate(176 105) rotate(28) scale(.4)"/>
+    <use href="#bird" transform="translate(116 115) scale(.32)"/>
+    <use href="#bird" transform="translate(150 119) scale(.26)"/>
+  </g>
+  $hills
+  <path d="M0 210H400V310H0Z" fill="url(#fog)"/>
+  <path d="M0 304H400V400H0Z" fill="url(#water)"/>
+  <path d="$ripples" stroke="#fdf2d8" stroke-opacity=".55" stroke-width=".85"/>
+  <g fill="#102e39">
+    <path d="M0 233L18 247 36 251 65 267 82 270 100 284 117 290 138 293 164 301 198 305 44 307 77 310 0 312Z"/>
+    <path d="M400 246L379 252 363 268 347 271 342 278 319 284 309 290 285 295 257 301 220 304 370 306 317 310 400 313Z"/>
+    <path d="M319 284v-10h-4l7 -3v-4h-3l5 -3v-4h-2l5 -3 1 -8 1 8 5 3h-2v4l5 3h-3v4l7 3h-4v10Z"/>
+    <path d="M315 342l-27 -4 -18 1 -73 21 -47 -1 -47 18 -103 8v15h400v-55l-4 -7 -21 4 -23 -6Z"/>
+    <path d="M0 338l26 5 19 -4 49 8 31 12 14 1 11 11 60 15v14H0Z"/>
+    <path d="M167 328q25 5 55 -1l-6 5h-43Z"/>
+    <circle cx="186" cy="317" r="1.9"/>
+    <path d="M184 319l-2 10h7l-1 -10Z"/><path d="M180 318l17 16" stroke="#102e39" stroke-width="1.1"/>
+  </g>
+  <path d="M148 334h78m-65 2h44m-19 2h26" stroke="#21363b" fill="none" opacity=".58"/>
+  <text x="57" y="34" fill="#102c38" style="writing-mode:vertical-rl;font:900 32px var(--serif);letter-spacing:4px">$lettering</text>
+  <path d="M0 0H400V400H0Z" filter="url(#ink)" opacity=".37" style="mix-blend-mode:multiply"/>
+</svg>

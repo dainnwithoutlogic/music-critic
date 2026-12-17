@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f5ec">
+  <title>乐评懂哥 · 能回听、能对照镜头的乐评 | Music Critic</title>
+  <meta name="description" content="一个和你听歌、看 MV 的开源 Codex Skill。试听四十秒的《夜航》，比较两段旋律，翻看两张完整 HTML 乐评卡片。">
+  <meta property="og:title" content="乐评懂哥 · Music Critic">
+  <meta property="og:description" content="有些乐评，读到一半就想把歌倒回去。">
+  <meta property="og:image" content="https://dainnwithoutlogic.github.io/music-critic/assets/banner.png">
+  <link rel="icon" href="assets/disc.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="player.js"></script>
+</head>
+<body id="top">
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.9a1.15 1.15 0 0 1 1.8-1L21 11a1.2 1.2 0 0 1 0 2L8.8 20.1a1.15 1.15 0 0 1-1.8-1z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a href="#top" class="wordmark"><img src="assets/disc.svg" width="31" height="31" alt=""> MUSIC CRITIC</a>
+    <nav aria-label="主菜单">
+      <a href="#listen">听歌</a><a href="#watch">看 MV</a><a href="#install">安装</a>
+      <a class="repo" href="https://github.com/dainnwithoutlogic/music-critic">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="wrap hero" aria-labelledby="title">
+      <div class="intro">
+        <p class="kicker"><span></span> OPEN SOURCE <i>/</i> CODEX SKILL</p>
+        <h1 id="title">乐评懂哥</h1>
+        <p class="tagline">有些乐评，读到一半就想把歌倒回去。</p>
+        <p class="sub">和 Codex 一起听歌、看 MV。把聊出来的好文章原样做成 HTML 卡片，点一句回听，选两帧对照。</p>
+        <div class="actions">
+          <button class="primary transport"><svg aria-hidden="true"><use href="#play"/></svg><span>试听《夜航》</span></button>
+          <a class="secondary" href="#install">安装 Skill <svg aria-hidden="true"><use href="#down"/></svg></a>
+        </div>
+        <p class="print-note">歌曲 Reaction　 /　 MV 赏析　 /　 HTML 乐评卡片</p>
+      </div>
+      <div class="shelf" aria-hidden="true">
+        <div class="album">
+          <div class="record"><div class="label"></div></div>
+          <div class="sleeve"><img src="assets/cover.jpg" width="960" height="960" alt=""></div>
+        </div>
+      </div>
+    </section>
+    <section class="wrap" id="listen" aria-labelledby="listen-title">
+      <div class="player">
+        <audio id="audio" preload="metadata" src="assets/night.mp3"></audio>
+        <button class="round transport" aria-label="播放《夜航》"><svg aria-hidden="true"><use href="#play"/></svg></button>
+        <div class="title"><strong>夜航</strong><small>原创演示曲 · 96 BPM</small></div>
+        <span class="clock" id="time">00:00</span>
+        <div class="wave">
+          <svg role="presentation" aria-hidden="true" viewBox="0 0 736 44" preserveAspectRatio="none">
+            <defs><clipPath id="past"><rect width="0" height="44" id="elapsed"/></clipPath></defs>
+            <path id="shape" d="M2 15v14M6 16v12M10 18v8M14 19v6M18 20v4M22 20v4M26 21v2M30 21v2M34 21v2M38 21v2M42 21v2M46 16v12M50 15v14M54 17v10M58 18v8M62 19v6M66 18v8M70 20v4M74 21v2M78 20v4M82 20v4M86 21v2M90 21v2M94 11v22M98 14v16M102 16v12M106 16v12M110 16v12M114 17v10M118 18v8M122 18v8M126 16v12M130 19v6M134 16v12M138 14v16M142 12v20M146 13v18M150 15v14M154 16v12M158 15v14M162 15v14M166 16v12M170 14v16M174 16v12M178 18v8M182 20v4M186 3v38M190 12v20M194 13v18M198 16v12M202 16v12M206 14v16M210 17v10M214 8v28M218 14v16M222 17v10M226 20v4M230 6v32M234 10v24M238 13v18M242 15v14M246 17v10M250 9v26M254 14v16M258 11v22M262 12v20M266 14v16M270 10v24M274 17v10M278 2v40M282 12v20M286 15v14M290 16v12M294 18v8M298 13v18M302 16v12M306 7v30M310 14v16M314 17v10M318 20v4M322 6v32M326 11v22M330 13v18M334 15v14M338 17v10M342 10v24M346 13v18M350 10v24M354 12v20M358 16v12M362 11v22M366 17v10M370 13v18M374 16v12M378 18v8M382 19v6M386 19v6M390 20v4M394 21v2M398 21v2M402 19v6M406 19v6M410 21v2M414 17v10M418 15v14M422 17v10M426 17v10M430 19v6M434 20v4M438 20v4M442 21v2M446 21v2M450 21v2M454 21v2M458 21v2M462 1v42M466 10v24M470 13v18M474 14v16M478 15v14M482 11v22M486 15v14M490 6v32M494 11v22M498 15v14M502 16v12M506 5v34M510 9v26M514 12v20M518 13v18M522 15v14M526 8v28M530 12v20M534 9v26M538 10v24M542 13v18M546 10v24M550 17v10M554 2v40M558 10v24M562 12v20M566 15v14M570 16v12M574 12v20M578 16v12M582 7v30M586 12v20M590 15v14M594 20v4M598 5v34M602 7v30M606 12v20M610 14v16M614 16v12M618 9v26M622 12v20M626 10v24M630 10v24M634 12v20M638 10v24M642 17v10M646 8v28M650 12v20M654 14v16M658 15v14M662 18v8M666 11v22M670 15v14M674 11v22M678 12v20M682 15v14M686 20v4M690 18v8M694 16v12M698 16v12M702 18v8M706 20v4M710 21v2M714 20v4M718 21v2M722 21v2M726 21v2M730 21v2M734 21v2"/>
+            <use href="#shape" clip-path="url(#past)" stroke="#ff8055"/>
+          </svg>
+          <input type="range" min="0" max="40" step=".1" value="0" aria-label="播放进度">
+        </div>
+        <span class="clock duration">00:40</span>
+      </div>
+      <p id="alert" role="status"></p>
+      <div class="section-heading">
+        <div><p class="kicker">SIDE A <i>/</i> SONG REACTION</p><h2 id="listen-title">同样五个音，怎么第二遍听着更急？</h2></div>
+        <a class="link" href="song.html">读完整九维乐评 <svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <div class="columns cues">
+        <article><button class="cue" data-seek="5" aria-label="试听第一段，5 秒到 10 秒"><svg aria-hidden="true"><use href="#play"/></svg>00:05</button><h3>第一遍，有空停一停</h3>
+          <p>第二个音刚站上去，第三个就到了。上楼的时候两级并一级，到了楼顶，离迈出下一脚却有好一段空当。</p></article>
+        <article><button class="cue" data-seek="25" aria-label="试听第二段，25 秒到 30 秒"><svg aria-hidden="true"><use href="#play"/></svg>00:25</button><h3>第二遍，有人在报时</h3>
+          <p>下来的第一步稍稍赶在下一声拍手前头，才冒尖，啪，身后就挨了一下。同一个空隙，一次听成富余，一次听成了限时。</p></article>
+      </div>
+    </section>
+    <section class="wrap ruled" id="watch" aria-labelledby="watch-title">
+      <div class="section-heading">
+        <div><p class="kicker">SIDE B <i>/</i> MUSIC VIDEO</p><h2 id="watch-title">天黑以后，我才想到船上有人。</h2></div>
+        <a class="link" href="mv.html">打开 MV 乐评卡片 <svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <div class="columns frames">
+        <button data-movie="5" aria-label="从第 5 秒播放 MV">
+          <img src="assets/f05.jpg" alt="夕阳在水面铺出金光，白色渡船从左侧驶来" width="960" height="540" loading="lazy">
+          <span><svg aria-hidden="true"><use href="#play"/></svg>00:05</span>
+        </button>
+        <button data-movie="25" aria-label="从第 25 秒播放 MV">
+          <img src="assets/f25.jpg" alt="夜里远处亮起岸灯，船上两排窗户发出暖光" width="960" height="540" loading="lazy">
+          <span><svg aria-hidden="true"><use href="#play"/></svg>00:25</span>
+        </button>
+      </div>
+      <blockquote>刚才我在看一条船有多小。现在想的是，里头坐靠窗那位，刚才也看见太阳了吧。</blockquote>
+    </section>
+    <section id="install" class="wrap ruled">
+      <div class="section-heading">
+        <div><p class="kicker">GET STARTED <i>/</i> MIT LICENSE</p><h2>下一首，你来选。</h2></div>
+        <a class="link" href="https://github.com/dainnwithoutlogic/music-critic/releases/latest/download/music-critic.zip">下载 Skill 压缩包 <svg aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+      <div class="install">
+        <div>
+          <h3>把这句话发给 Codex</h3>
+          <p id="prompt">请从 https://github.com/dainnwithoutlogic/music-critic 安装乐评懂哥 Skill，并帮我检查本机的 Python 依赖、FFmpeg 和 Node.js。</p>
+          <button class="copy" data-copy="prompt">复制安装提示词</button>
+        </div>
+        <div>
+          <h3>装好后，开个新对话</h3>
+          <p id="sample">用 $music-critic 听听这首歌。第二遍副歌好像比第一遍更近，帮我找找哪里变了。写完保留原评，做成能回听的 HTML 卡片。</p>
+          <button class="copy" data-copy="sample">复制示例提问</button>
+        </div>
+      </div>
+      <p class="note">也可以手动安装。<a href="https://github.com/dainnwithoutlogic/music-critic#安装">查看依赖、使用方式和隐私说明</a></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="wordmark" href="#top"><img src="assets/disc.svg" width="23" height="23" alt=""> 乐评懂哥</a>
+    <a href="https://github.com/dainnwithoutlogic">© 2026 dainnwithoutlogic</a><a href="#top">回到顶部 ↑</a>
+  </footer>
+  <dialog aria-label="夜航演示短片">
+    <div><b>夜航　/　MV</b><button aria-label="关闭视频">关闭 ✕</button></div>
+    <video playsinline controls preload="none" src="assets/night.mp4"></video>
+  </dialog>
+</body>
+</html>
