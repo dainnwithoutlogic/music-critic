@@ -115,7 +115,7 @@ class FinishTests(unittest.TestCase):
             )
         )
         self.assertEqual(result["source_sha256"], sha256(original).hexdigest())
-        self.assertEqual(result["path"], str(self.out))
+        self.assertEqual(result["path"], str(self.out.resolve()))
         self.assertEqual(result["warnings"], [])
         self.assertEqual((result["sections"], result["scores"], result["cues"]), (2, 1, 2))
         page = self.out.read_text(encoding="utf8")
