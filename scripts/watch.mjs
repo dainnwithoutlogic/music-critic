@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {Timeline, decode} from './mv-media.mjs';
+import {pythonCommand} from './together.mjs';
 
 const run = promisify(execFile);
 const CHUNK = 20, WAIT = 180, LIMIT = 900, STALL = 25;
@@ -158,8 +159,7 @@ export async function watch({open = true} = {}) {
   let opened = false;
   if (open) {
     try {
-      const python = process.env.MUSIC_CRITIC_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-      await run(python, ['-B', '-c', openUrl, url], {windowsHide: true, timeout: 6000});
+      await run(pythonCommand(), ['-B', '-c', openUrl, url], {windowsHide: true, timeout: 6000});
       opened = true;
     } catch { /* READY also carries a manual link for a non-default browser. */ }
   }

@@ -24,5 +24,3 @@ Thumbs.db
 *.aac
 *.flac
 *.lrc
-!docs/assets/night.mp3
-!docs/assets/night.mp4

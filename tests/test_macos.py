@@ -68,9 +68,14 @@ class MacAudio(unittest.TestCase):
         draft.write_text("一篇原评。", encoding="utf8")
         with patch.object(sys, "platform", "darwin"):
             receipt = finish.handoff(draft, as_is=True)
-        command = next(s for s in receipt.splitlines() if s.startswith("python3 "))
+        command = next(s for s in receipt.splitlines() if "--draft-id" in s)
         self.assertIn(str(draft), shlex.split(command))
         self.assertNotIn("PowerShell", receipt)
+
+    def test_handoff_reuses_the_current_mac_virtual_environment(self):
+        with patch.object(sys, "platform", "darwin"), patch.object(sys, "prefix", "env"), \
+                patch.object(sys, "executable", "/Music Tools/.venv/bin/python3"):
+            self.assertEqual(shlex.split(finish.python_command()), [sys.executable])
 
     @unittest.skipUnless(sys.platform == "darwin", "requires Apple's SDK")
     def test_native_stereo_conversion_without_permission(self):

@@ -1,10 +1,18 @@
 // Small bridge for the persistent Node REPL. Python keeps capturing between calls.
 import {spawn, execFile} from 'node:child_process';
 import {createInterface} from 'node:readline';
+import {existsSync} from 'node:fs';
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+
+export function pythonCommand() {
+  if (process.env.MUSIC_CRITIC_PYTHON) return process.env.MUSIC_CRITIC_PYTHON;
+  if (process.platform === 'win32') return 'python';
+  const local = fileURLToPath(new URL('../.venv/bin/python3', import.meta.url));
+  return existsSync(local) ? local : 'python3';
+}
 
 // Check only decoded stereo PCM from this module or listen.py. A stereo
 // container can carry two identical channels when OS mono output is on.
@@ -39,7 +47,7 @@ export async function hear(repl, file, start = 0, end = start + 30) {
 }
 
 export function listen(args = [], cwd = process.cwd(), {lyrics = false} = {}) {
-  const python = process.env.MUSIC_CRITIC_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  const python = pythonCommand();
   const script = fileURLToPath(new URL('./listen.py', import.meta.url));
   const child = spawn(python, ['-B', '-X', 'utf8', '-u', script, ...args], {
     cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']

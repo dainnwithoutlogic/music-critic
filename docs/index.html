@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f5ec">
   <title>乐评懂哥 · 能回听、能对照镜头的乐评 | Music Critic</title>
-  <meta name="description" content="一个和你听歌、看 MV 的开源 Codex Skill。试听四十秒的《夜航》，比较两段旋律，翻看两张完整 HTML 乐评卡片。">
+  <meta name="description" content="一个和你听歌、看 MV 的开源 Codex Skill。用 Kanye West 的《Runaway》试试歌曲回听和 MV 镜头对照。支持 Windows 和 macOS。">
   <meta property="og:title" content="乐评懂哥 · Music Critic">
   <meta property="og:description" content="有些乐评，读到一半就想把歌倒回去。">
   <meta property="og:image" content="https://dainnwithoutlogic.github.io/music-critic/assets/banner.png">
   <link rel="icon" href="assets/disc.svg">
   <link rel="stylesheet" href="style.css">
-  <script defer src="player.js"></script>
+  <script defer src="copy.js"></script>
 </head>
 <body id="top">
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -30,13 +30,13 @@
   <main>
     <section class="wrap hero" aria-labelledby="title">
       <div class="intro">
-        <p class="kicker"><span></span> OPEN SOURCE <i>/</i> CODEX SKILL</p>
+        <p class="kicker"><span></span> CODEX SKILL <i>/</i> WINDOWS + macOS</p>
         <h1 id="title">乐评懂哥</h1>
         <p class="tagline">有些乐评，读到一半就想把歌倒回去。</p>
-        <p class="sub">和 Codex 一起听歌、看 MV。把聊出来的好文章原样做成 HTML 卡片，点一句回听，选两帧对照。</p>
+        <p class="sub">和 Codex 一起听歌、看 MV。聊到满意的那一版，直接做成能回听、能对照镜头的 HTML 卡片。</p>
         <div class="actions">
-          <button class="primary transport"><svg aria-hidden="true"><use href="#play"/></svg><span>试听《夜航》</span></button>
-          <a class="secondary" href="#install">安装 Skill <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="primary" href="song.html">读《Runaway》<svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a class="secondary" href="mv.html">看 MV 卡片 <svg aria-hidden="true"><use href="#out"/></svg></a>
         </div>
         <p class="print-note">歌曲 Reaction　 /　 MV 赏析　 /　 HTML 乐评卡片</p>
       </div>
@@ -49,48 +49,53 @@
     </section>
     <section class="wrap" id="listen" aria-labelledby="listen-title">
       <div class="player">
-        <audio id="audio" preload="metadata" src="assets/night.mp3"></audio>
-        <button class="round transport" aria-label="播放《夜航》"><svg aria-hidden="true"><use href="#play"/></svg></button>
-        <div class="title"><strong>夜航</strong><small>原创演示曲 · 96 BPM</small></div>
-        <span class="clock" id="time">00:00</span>
-        <div class="wave">
-          <svg role="presentation" aria-hidden="true" viewBox="0 0 736 44" preserveAspectRatio="none">
-            <defs><clipPath id="past"><rect width="0" height="44" id="elapsed"/></clipPath></defs>
-            <path id="shape" d="M2 15v14M6 16v12M10 18v8M14 19v6M18 20v4M22 20v4M26 21v2M30 21v2M34 21v2M38 21v2M42 21v2M46 16v12M50 15v14M54 17v10M58 18v8M62 19v6M66 18v8M70 20v4M74 21v2M78 20v4M82 20v4M86 21v2M90 21v2M94 11v22M98 14v16M102 16v12M106 16v12M110 16v12M114 17v10M118 18v8M122 18v8M126 16v12M130 19v6M134 16v12M138 14v16M142 12v20M146 13v18M150 15v14M154 16v12M158 15v14M162 15v14M166 16v12M170 14v16M174 16v12M178 18v8M182 20v4M186 3v38M190 12v20M194 13v18M198 16v12M202 16v12M206 14v16M210 17v10M214 8v28M218 14v16M222 17v10M226 20v4M230 6v32M234 10v24M238 13v18M242 15v14M246 17v10M250 9v26M254 14v16M258 11v22M262 12v20M266 14v16M270 10v24M274 17v10M278 2v40M282 12v20M286 15v14M290 16v12M294 18v8M298 13v18M302 16v12M306 7v30M310 14v16M314 17v10M318 20v4M322 6v32M326 11v22M330 13v18M334 15v14M338 17v10M342 10v24M346 13v18M350 10v24M354 12v20M358 16v12M362 11v22M366 17v10M370 13v18M374 16v12M378 18v8M382 19v6M386 19v6M390 20v4M394 21v2M398 21v2M402 19v6M406 19v6M410 21v2M414 17v10M418 15v14M422 17v10M426 17v10M430 19v6M434 20v4M438 20v4M442 21v2M446 21v2M450 21v2M454 21v2M458 21v2M462 1v42M466 10v24M470 13v18M474 14v16M478 15v14M482 11v22M486 15v14M490 6v32M494 11v22M498 15v14M502 16v12M506 5v34M510 9v26M514 12v20M518 13v18M522 15v14M526 8v28M530 12v20M534 9v26M538 10v24M542 13v18M546 10v24M550 17v10M554 2v40M558 10v24M562 12v20M566 15v14M570 16v12M574 12v20M578 16v12M582 7v30M586 12v20M590 15v14M594 20v4M598 5v34M602 7v30M606 12v20M610 14v16M614 16v12M618 9v26M622 12v20M626 10v24M630 10v24M634 12v20M638 10v24M642 17v10M646 8v28M650 12v20M654 14v16M658 15v14M662 18v8M666 11v22M670 15v14M674 11v22M678 12v20M682 15v14M686 20v4M690 18v8M694 16v12M698 16v12M702 18v8M706 20v4M710 21v2M714 20v4M718 21v2M722 21v2M726 21v2M730 21v2M734 21v2"/>
-            <use href="#shape" clip-path="url(#past)" stroke="#ff8055"/>
+        <a class="round" href="https://www.bilibili.com/video/BV1Ektfe4Ewd/" target="_blank" rel="noopener noreferrer" aria-label="在 B 站播放 Runaway 专辑版"><svg aria-hidden="true"><use href="#play"/></svg></a>
+        <div class="title"><strong>Runaway</strong><small>Kanye West feat. Pusha T</small></div>
+        <div class="wave" aria-hidden="true">
+          <svg viewBox="0 0 900 44" preserveAspectRatio="none">
+            <path d="M2 21v2M6 21v2M10 21v2M14 21v2M18 21v2M22 21v2M26 21v2M30 21v2M34 20v4M38 21v2M42 20v4M46 20v4M50 20v4M54 21v2M58 21v2M62 12v20M66 6v32M70 6v32M74 9v26M78 5v34M82 8v28M86 7v30M90 9v26M94 7v30M98 6v32M102 5v34M106 4v36M110 7v30M114 3v38M118 7v30M122 5v34M126 7v30M130 6v32M134 5v34M138 4v36M142 4v36M146 6v32M150 3v38M154 7v30M158 4v36M162 4v36M166 7v30M170 11v22M174 4v36M178 6v32M182 4v36M186 4v36M190 4v36M194 3v38M198 4v36M202 3v38M206 4v36M210 4v36M214 2v40M218 7v30M222 3v38M226 6v32M230 4v36M234 5v34M238 8v28M242 5v34M246 4v36M250 4v36M254 5v34M258 4v36M262 5v34M266 4v36M270 4v36M274 6v32M278 12v20M282 5v34M286 7v30M290 6v32M294 5v34M298 4v36M302 4v36M306 6v32M310 7v30M314 7v30M318 6v32M322 9v26M326 6v32M330 8v28M334 5v34M338 9v26M342 7v30M346 8v28M350 7v30M354 5v34M358 4v36M362 6v32M366 5v34M370 5v34M374 5v34M378 4v36M382 8v28M386 5v34M390 2v40M394 3v38M398 5v34M402 2v40M406 2v40M410 2v40M414 1v42M418 5v34M422 4v36M426 2v40M430 4v36M434 5v34M438 5v34M442 5v34M446 6v32M450 4v36M454 6v32M458 6v32M462 6v32M466 3v38M470 5v34M474 5v34M478 2v40M482 6v32M486 4v36M490 6v32M494 5v34M498 4v36M502 4v36M506 4v36M510 4v36M514 3v38M518 6v32M522 4v36M526 6v32M530 5v34M534 4v36M538 3v38M542 4v36M546 5v34M550 2v40M554 5v34M558 3v38M562 7v30M566 5v34M570 11v22M574 21v2M578 19v6M582 21v2M586 20v4M590 20v4M594 19v6M598 20v4M602 18v8M606 16v12M610 14v16M614 11v22M618 12v20M622 10v24M626 12v20M630 11v22M634 13v18M638 11v22M642 11v22M646 13v18M650 11v22M654 12v20M658 9v26M662 10v24M666 12v20M670 13v18M674 12v20M678 10v24M682 12v20M686 11v22M690 12v20M694 9v26M698 11v22M702 11v22M706 13v18M710 12v20M714 10v24M718 14v16M722 11v22M726 12v20M730 9v26M734 11v22M738 12v20M742 12v20M746 14v16M750 12v20M754 12v20M758 12v20M762 11v22M766 10v24M770 11v22M774 12v20M778 12v20M782 13v18M786 11v22M790 12v20M794 12v20M798 11v22M802 11v22M806 10v24M810 10v24M814 12v20M818 12v20M822 10v24M826 12v20M830 11v22M834 11v22M838 11v22M842 11v22M846 11v22M850 12v20M854 12v20M858 11v22M862 12v20M866 11v22M870 11v22M874 10v24M878 11v22M882 11v22M886 12v20M890 12v20M894 10v24M898 19v6"/>
+            <path d="M110 1v42M834 1v42" stroke-width="4" stroke="#fa9b80"/>
           </svg>
-          <input type="range" min="0" max="40" step=".1" value="0" aria-label="播放进度">
         </div>
-        <span class="clock duration">00:40</span>
+        <span class="clock duration">09:08</span>
+        <a class="source" href="https://www.bilibili.com/video/BV1Ektfe4Ewd/" target="_blank" rel="noopener noreferrer">B 站音源 ↗</a>
       </div>
-      <p id="alert" role="status"></p>
       <div class="section-heading">
-        <div><p class="kicker">SIDE A <i>/</i> SONG REACTION</p><h2 id="listen-title">同样五个音，怎么第二遍听着更急？</h2></div>
+        <div><p class="kicker">SIDE A <i>/</i> SONG REACTION</p><h2 id="listen-title">她要真走了呢？</h2></div>
         <a class="link" href="song.html">读完整九维乐评 <svg aria-hidden="true"><use href="#out"/></svg></a>
       </div>
       <div class="columns cues">
-        <article><button class="cue" data-seek="5" aria-label="试听第一段，5 秒到 10 秒"><svg aria-hidden="true"><use href="#play"/></svg>00:05</button><h3>第一遍，有空停一停</h3>
-          <p>第二个音刚站上去，第三个就到了。上楼的时候两级并一级，到了楼顶，离迈出下一脚却有好一段空当。</p></article>
-        <article><button class="cue" data-seek="25" aria-label="试听第二段，25 秒到 30 秒"><svg aria-hidden="true"><use href="#play"/></svg>00:25</button><h3>第二遍，有人在报时</h3>
-          <p>下来的第一步稍稍赶在下一声拍手前头，才冒尖，啪，身后就挨了一下。同一个空隙，一次听成富余，一次听成了限时。</p></article>
+        <article>
+          <p>我最喜欢 Kanye 在这首歌里干的一件缺德事，是把 Pusha T 请来，当着女朋友的面把账算了一遍。</p>
+          <p>包，衣服，手镯，你自己看看身上穿的戴的。分手当然可以，想好以后去哪儿买东西了吗？</p>
+          <p>Pusha 走了，Kanye 接着唱。唱了没几句，到了 <a class="timecode" href="https://www.bilibili.com/video/BV1Ektfe4Ewd/?t=275" target="_blank" rel="noopener noreferrer">04:35</a>，他忽然担心起来，万一有一天她真的走了，自己可怎么过。</p>
+          <p>听到这儿我有点想笑。刚才是谁在那儿一个劲地催人家快跑？</p>
+        </article>
+        <aside aria-label="回听两处人声">
+          <h3>尾声里，听见他在唱什么了吗？</h3>
+          <p>从最后四十秒听起，再回到第一段。你可以试着跟他一起唱，听听那几个被失真糊住的字，在哪儿又变得清楚了。</p>
+          <a class="listen-row" href="https://www.bilibili.com/video/BV1Ektfe4Ewd/?t=508" target="_blank" rel="noopener noreferrer"><span class="cue"><svg aria-hidden="true"><use href="#play"/></svg>08:28</span>尾声里的失真人声<svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a class="listen-row" href="https://www.bilibili.com/video/BV1Ektfe4Ewd/?t=67" target="_blank" rel="noopener noreferrer"><span class="cue"><svg aria-hidden="true"><use href="#play"/></svg>01:07</span>第一次举杯之前<svg aria-hidden="true"><use href="#out"/></svg></a>
+        </aside>
       </div>
     </section>
     <section class="wrap ruled" id="watch" aria-labelledby="watch-title">
       <div class="section-heading">
-        <div><p class="kicker">SIDE B <i>/</i> MUSIC VIDEO</p><h2 id="watch-title">天黑以后，我才想到船上有人。</h2></div>
+        <div><p class="kicker">SIDE B <i>/</i> MUSIC VIDEO</p><h2 id="watch-title">那一桌人，怎么好意思鼓掌的？</h2></div>
         <a class="link" href="mv.html">打开 MV 乐评卡片 <svg aria-hidden="true"><use href="#out"/></svg></a>
       </div>
       <div class="columns frames">
-        <button data-movie="5" aria-label="从第 5 秒播放 MV">
-          <img src="assets/f05.jpg" alt="夕阳在水面铺出金光，白色渡船从左侧驶来" width="960" height="540" loading="lazy">
-          <span><svg aria-hidden="true"><use href="#play"/></svg>00:05</span>
-        </button>
-        <button data-movie="25" aria-label="从第 25 秒播放 MV">
-          <img src="assets/f25.jpg" alt="夜里远处亮起岸灯，船上两排窗户发出暖光" width="960" height="540" loading="lazy">
-          <span><svg aria-hidden="true"><use href="#play"/></svg>00:25</span>
-        </button>
+        <a href="https://www.bilibili.com/video/BV1rh411X7Vs/?t=1242" target="_blank" rel="noopener noreferrer">
+          <img src="assets/shot-1242.jpg" alt="舞者们在绿色大门前挤在一起，最右边一个人穿粉色足尖鞋" width="540" height="304" loading="lazy">
+          <span><svg aria-hidden="true"><use href="#play"/></svg>20:42</span>
+        </a>
+        <a href="https://www.bilibili.com/video/BV1rh411X7Vs/?t=1244" target="_blank" rel="noopener noreferrer">
+          <img src="assets/shot-1244.jpg" alt="同一扇门前只剩一个人，远景里露出大片水泥地" width="540" height="304" loading="lazy">
+          <span><svg aria-hidden="true"><use href="#play"/></svg>20:44</span>
+        </a>
       </div>
-      <blockquote>刚才我在看一条船有多小。现在想的是，里头坐靠窗那位，刚才也看见太阳了吧。</blockquote>
+      <blockquote>绿门前面大块大块的空地全露出来了。连地上那道直通远处的缝都变得很显眼。音乐还在原处兜圈子，光凭这一下切镜，我居然跟着深吸了一口气。</blockquote>
+      <p class="credit">画面引自环球音乐中国发布的<a href="https://www.bilibili.com/video/BV1rh411X7Vs/" target="_blank" rel="noopener noreferrer">《Runaway》短片</a>。点图从原片对应位置看起。</p>
     </section>
     <section id="install" class="wrap ruled">
       <div class="section-heading">
@@ -100,7 +105,7 @@
       <div class="install">
         <div>
           <h3>把这句话发给 Codex</h3>
-          <p id="prompt">请从 https://github.com/dainnwithoutlogic/music-critic 安装乐评懂哥 Skill，并帮我检查本机的 Python 依赖、FFmpeg 和 Node.js。</p>
+          <p id="prompt">请帮我安装乐评懂哥，仓库是 https://github.com/dainnwithoutlogic/music-critic 。按我的系统检查 Python 依赖、FFmpeg 和 Node.js。</p>
           <button class="copy" data-copy="prompt">复制安装提示词</button>
         </div>
         <div>
@@ -109,16 +114,12 @@
           <button class="copy" data-copy="sample">复制示例提问</button>
         </div>
       </div>
-      <p class="note">也可以手动安装。<a href="https://github.com/dainnwithoutlogic/music-critic#安装">查看依赖、使用方式和隐私说明</a></p>
+      <p class="note">Windows 和 macOS 均可用。Mac 系统回录需要 macOS 13+。<a href="https://github.com/dainnwithoutlogic/music-critic#安装">查看依赖、使用方式和隐私说明</a></p>
     </section>
   </main>
   <footer class="wrap">
     <a class="wordmark" href="#top"><img src="assets/disc.svg" width="23" height="23" alt=""> 乐评懂哥</a>
     <a href="https://github.com/dainnwithoutlogic">© 2026 dainnwithoutlogic</a><a href="#top">回到顶部 ↑</a>
   </footer>
-  <dialog aria-label="夜航演示短片">
-    <div><b>夜航　/　MV</b><button aria-label="关闭视频">关闭 ✕</button></div>
-    <video playsinline controls preload="none" src="assets/night.mp4"></video>
-  </dialog>
 </body>
 </html>

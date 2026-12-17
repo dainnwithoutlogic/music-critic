@@ -18,6 +18,14 @@ def shell_quote(path):
     return "'" + str(path).replace("'", "''") + "'"
 
 
+def python_command():
+    if sys.platform == "win32":
+        return "python"
+    if sys.prefix != sys.base_prefix:
+        return shell_quote(sys.executable)
+    return "python3"
+
+
 def check_song(text):
     """Check new song reviews before layout without changing an existing essay."""
     from markdown_it import MarkdownIt
@@ -93,13 +101,12 @@ def editing():
 
 def delivery(path, draft_id, *, original=False):
     publisher = shell_quote(STEPS / "publish.py")
-    command = f"python -B -X utf8 {publisher} {shell_quote(path)} --draft-id {draft_id}"
+    command = f"{python_command()} -B -X utf8 {publisher} {shell_quote(path)} --draft-id {draft_id}"
     if original:
         command += " --original"
     instructions = (STEPS / "delivery.md").read_text(encoding="utf-8")
     if sys.platform != "win32":
         instructions = instructions.replace("PowerShell", "终端").replace("```powershell", "```sh")
-        command = "python3" + command[len("python"):]
     return instructions.replace("{{command}}", command)
 
 
@@ -111,7 +118,7 @@ def handoff(source, final=None, source_id=None, as_is=False, edit=False, song=Fa
         return delivery(source, original_id, original=True)
     if final is None:
         target = final_path(source)
-        python = "python" if sys.platform == "win32" else "python3"
+        python = python_command()
         return (
             f"{editing()}\n\n若正文已完整，可用以下命令直接交稿。\n"
             f"{python} -B -X utf8 {shell_quote(HERE / 'finish.py')} {shell_quote(source)} --as-is\n\n"
