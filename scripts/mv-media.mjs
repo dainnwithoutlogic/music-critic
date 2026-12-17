@@ -1,7 +1,7 @@
 // Decode one continuous tab recording. Both tracks use the WebM presentation clock.
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
-import {nearMono} from './together.mjs';
+import {nearMono, tool} from './together.mjs';
 
 const RATE = 44100, BPS = RATE * 4, JPEG_END = Buffer.from([255, 217]);
 const MAX_BYTES = 384 * 1024 * 1024;
@@ -99,19 +99,19 @@ export class Timeline {
 
 // The browser sends pieces of one container, not individually decodable videos.
 // The decoder remains alive between REPL calls. Keep neither raw WebM nor files.
-export function decode(timeline, update, fail) {
-  const child = spawn('ffmpeg', [
+export function decode(timeline, update, fail, audioOnly = false) {
+  const child = spawn(tool('ffmpeg'), [
     '-hide_banner', '-nostdin', '-nostats', '-loglevel', 'info', '-xerror',
     '-protocol_whitelist', 'pipe', '-f', 'webm', '-analyzeduration', '1000000',
     '-probesize', '1048576', '-i', 'pipe:0',
     '-map', '0:a:0', '-af', 'aresample=44100:async=1000:first_pts=0',
     '-ac', '2', '-ar', String(RATE), '-f', 's16le', 'pipe:1',
-    '-map', '0:v:0', '-vf',
+    ...(audioOnly ? [] : ['-map', '0:v:0', '-vf',
     "select='isnan(prev_selected_t)+gte(t-prev_selected_t,0.105)'," +
     "scale='min(iw,768)':'min(ih,512)':force_original_aspect_ratio=decrease:force_divisible_by=2," +
     'format=yuv420p,showinfo',
     '-fps_mode', 'passthrough', '-threads', '2', '-c:v', 'mjpeg', '-q:v', '4',
-    '-f', 'image2pipe', 'pipe:3'
+    '-f', 'image2pipe', 'pipe:3'])
   ], {windowsHide: true, stdio: ['pipe', 'pipe', 'pipe', 'pipe']});
 
   let tail = Buffer.alloc(0), ended = false, killed = false;
@@ -163,7 +163,10 @@ export function decode(timeline, update, fail) {
       killed = true;
       tail = Buffer.alloc(0);
       images.length = stamps.length = 0;
-      if (child.exitCode === null) child.kill();
+      if (child.exitCode === null) {
+        child.stdin.destroy();
+        child.kill();
+      }
       return done;
     }
   };

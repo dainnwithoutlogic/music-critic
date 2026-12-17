@@ -2,3 +2,7 @@ markdown-it-py>=3,<5
 requests>=2.31,<3
 numpy>=1.26
 PyAudioWPatch>=0.2.12.6; sys_platform == "win32"
+pyobjc-framework-ScreenCaptureKit>=11,<14; sys_platform == "darwin"
+pyobjc-framework-CoreAudio>=11,<14; sys_platform == "darwin"
+pyobjc-framework-Quartz>=11,<14; sys_platform == "darwin"
+pyobjc-framework-libdispatch>=11,<14; sys_platform == "darwin"

@@ -12,6 +12,33 @@ import wave
 
 @unittest.skipUnless(shutil.which("node"), "Node.js required for the REPL bridge")
 class BridgeTests(unittest.TestCase):
+    def test_tool_prefers_only_the_native_virtual_environment(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "scripts").mkdir()
+            shutil.copy(Path(__file__).resolve().parents[1] / "scripts/together.mjs", root / "scripts")
+            for subpath in ("bin/python", "Scripts/python.exe", "bin/ffmpeg"):
+                stub = root / ".venv" / subpath
+                stub.parent.mkdir(parents=True, exist_ok=True)
+                stub.touch()
+            code = """
+import {tool,pythonCommand} from './scripts/together.mjs';
+process.env.MUSIC_CRITIC_PYTHON = 'explicit-python';
+if (tool('python') !== 'explicit-python' || pythonCommand() !== 'explicit-python') throw Error('override');
+delete process.env.MUSIC_CRITIC_PYTHON;
+for (const platform of ['darwin', 'win32']) {
+  Object.defineProperty(process, 'platform', {value:platform, configurable:true});
+  console.log(JSON.stringify([tool('python'), tool('ffmpeg')]));
+}
+"""
+            result = subprocess.run(["node", "--input-type=module", "-e", code], cwd=root,
+                                    capture_output=True, encoding="utf8", timeout=15, check=True)
+            mac, win = map(json.loads, result.stdout.splitlines())
+            self.assertEqual(Path(mac[0]), root.resolve() / ".venv/bin/python")
+            self.assertEqual(Path(mac[1]), root.resolve() / ".venv/bin/ffmpeg")
+            self.assertEqual(Path(win[0]), root.resolve() / ".venv/Scripts/python.exe")
+            self.assertEqual(win[1], "ffmpeg")
+
     def run_session(self, mode, reason="track_changed", coverage="check_ends"):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

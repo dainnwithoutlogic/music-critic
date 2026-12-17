@@ -43,6 +43,9 @@ def check_song(text):
         if previous.type == "heading_open":
             if previous.tag == "h2" and not previous.level:
                 current = section_name(clean(line))
+                # Accept the old closing heading without changing the draft or its ID.
+                if current == "审美评价":
+                    current = DIMENSIONS[-1]
                 if current in DIMENSIONS:
                     names.append(current)
                     counts[current] = 0
@@ -105,9 +108,8 @@ def delivery(path, draft_id, *, original=False):
     if original:
         command += " --original"
     instructions = (STEPS / "delivery.md").read_text(encoding="utf-8")
-    if sys.platform != "win32":
-        instructions = instructions.replace("PowerShell", "终端").replace("```powershell", "```sh")
-    return instructions.replace("{{command}}", command)
+    shell = "powershell" if sys.platform == "win32" else "sh"
+    return instructions.replace("{{shell}}", shell).replace("{{command}}", command)
 
 
 def handoff(source, final=None, source_id=None, as_is=False, edit=False, song=False):

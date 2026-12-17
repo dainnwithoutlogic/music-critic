@@ -5,17 +5,21 @@ import {readFile} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {Timeline, decode} from './mv-media.mjs';
-import {pythonCommand} from './together.mjs';
+import {tool} from './together.mjs';
 
 const run = promisify(execFile);
 const CHUNK = 20, WAIT = 180, LIMIT = 900, STALL = 25;
 const MAX_PART = 8 * 1024 * 1024;
 const openUrl = 'import os,sys,webbrowser; u=sys.argv[1]; os.startfile(u) if os.name=="nt" else webbrowser.open(u)';
 
-export async function watch({open = true} = {}) {
-  await run('ffmpeg', ['-version'], {windowsHide: true, timeout: 6000});
-  const [page, client] = await Promise.all(['watch.html','watch.js'].map(file =>
+export async function watch({open = true, audioOnly = false} = {}) {
+  await run(tool('ffmpeg'), ['-version'], {windowsHide: true, timeout: 6000});
+  const [template, client] = await Promise.all(['watch.html','watch.js'].map(file =>
     readFile(new URL('../assets/' + file, import.meta.url))));
+  const page = audioOnly ? template.toString().replace('<body ', '<body data-audio-only ')
+    .replaceAll('一起看 MV', '一起听歌').replace('>一起看<', '>一起听<')
+    .replace('先把 MV 暂停在开头', '先把歌曲暂停在开头')
+    .replace('所选标签页的声音和画面', '仅所选标签页的声音') : template;
   const secret = '/' + randomBytes(24).toString('hex') + '/';
   const timeline = new Timeline(), queue = [];
   let origin, state = 'waiting', decoder, writing = false, sequence = 0;
@@ -49,7 +53,7 @@ export async function watch({open = true} = {}) {
   function publish(final = false) {
     if (!available()) return;
     // Wait for both streams: do not send video from the next chunk with this audio.
-    const through = final ? timeline.seconds : Math.min(timeline.seconds, timeline.lastFrame);
+    const through = final || audioOnly ? timeline.seconds : Math.min(timeline.seconds, timeline.lastFrame);
     while (through >= nextStart + CHUNK || (final && through > nextStart)) {
       const end = Math.min(nextStart + CHUNK, through);
       push({event: 'CHUNK_READY', start: nextStart, end});
@@ -60,14 +64,14 @@ export async function watch({open = true} = {}) {
     state = 'finishing';
     lastPart = Date.now();
     if (!await decoder.finish() || state === 'closed') return;
-    if (!timeline.frames.length || !timeline.bytes) return fail('没有收到可复核的音画，请重新共享。');
+    if ((!audioOnly && !timeline.frames.length) || !timeline.bytes) return fail('没有收到可复核的内容，请重新共享。');
     if (!timeline.audible) return fail('整段没有可听声音，请检查标签页音量和共享音频。');
-    if (!timeline.picture) return fail('画面始终接近全黑，无法判断 MV 内容。');
+    if (!audioOnly && !timeline.picture) return fail('画面始终接近全黑，无法判断 MV 内容。');
     publish(true);
     state = 'finished';
     const gap = Math.abs(timeline.seconds - timeline.lastFrame);
     push({event: 'FINISHED', reason, ...timeline.summary(),
-      coverage: gap > 2 || timeline.gaps ? 'partial' : 'check_ends'});
+      audioOnly, coverage: !audioOnly && (gap > 2 || timeline.gaps) ? 'partial' : 'check_ends'});
     disconnect();
     expire = setTimeout(() => end('STOPPED', 'expired'), 10 * 60 * 1000);
     expire.unref();
@@ -108,7 +112,7 @@ export async function watch({open = true} = {}) {
     if (action === 'begin' && state === 'waiting') {
       started = lastPart = Date.now();
       state = 'sharing';
-      decoder = decode(timeline, () => publish(), fail);
+      decoder = decode(timeline, () => publish(), fail, audioOnly);
       push({event: 'SHARING', clock: 'sharing', limitSeconds: LIMIT});
       return reply(200);
     }
@@ -159,11 +163,11 @@ export async function watch({open = true} = {}) {
   let opened = false;
   if (open) {
     try {
-      await run(pythonCommand(), ['-B', '-c', openUrl, url], {windowsHide: true, timeout: 6000});
+      await run(tool('python'), ['-B', '-c', openUrl, url], {windowsHide: true, timeout: 6000});
       opened = true;
     } catch { /* READY also carries a manual link for a non-default browser. */ }
   }
-  queue.unshift({event: 'READY', url, opened, waitSeconds: WAIT});
+  queue.unshift({event: 'READY', url, opened, audioOnly, waitSeconds: WAIT});
 
   async function next(repl, waitMs = 12000) {
     if (pending) throw new Error('已有一次读取在等待');
@@ -175,17 +179,17 @@ export async function watch({open = true} = {}) {
           receiver = value => { clearTimeout(timer); receiver = null; resolve(value); };
         }));
       if (item.event === 'CHUNK_READY') {
-        const count = Math.max(1, Math.ceil((item.end - item.start) / 3));
+        const count = audioOnly ? 0 : Math.max(1, Math.ceil((item.end - item.start) / 3));
         if (available()) await timeline.present(repl, item.start, item.end, count, available, item.event);
       } else repl.write(item);
     } finally { pending = false; }
   }
   function replay(repl, start, end, count = 12) {
     if (!available()) throw new Error('当前没有可回看的共享');
-    return timeline.present(repl, start, end, count, available);
+    return timeline.present(repl, start, end, audioOnly ? 0 : count, available);
   }
   function recent(repl, seconds = 6, count = 12) {
-    const end = Math.min(timeline.seconds, timeline.lastFrame + .001);
+    const end = audioOnly ? timeline.seconds : Math.min(timeline.seconds, timeline.lastFrame + .001);
     return replay(repl, Math.max(0, end-seconds), end, count);
   }
   function finish() {

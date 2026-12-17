@@ -139,3 +139,38 @@ for (const [name, color, sound] of [['silent', 'red', 'anullsrc'], ['black', 'bl
     assert.equal(result.images.length, 0);
   });
 }
+
+test('audio-only tab accepts audio without a video track and never emits frames', async t => {
+  const s = await watch({open: false, audioOnly: true});
+  t.after(() => s.stop());
+  const next = async () => {
+    const recv = receiver();
+    await s.next(recv, 5000);
+    return recv.result;
+  };
+  const {meta: {url, audioOnly}} = await next();
+  assert.equal(audioOnly, true);
+  const html = await (await fetch(url)).text();
+  assert.match(html, /data-audio-only/);
+  assert.match(html, /一起听歌/);
+  const post = (action, body) => fetch(url + action, {method:'POST', body,
+    headers:{origin:new URL(url).origin}});
+  const buf = execFileSync('ffmpeg', ['-nostdin','-v','error','-f','lavfi','-i',
+    'sine=frequency=600','-t','21.8','-c:a','libopus','-f','webm','pipe:1']);
+  assert.equal((await post('begin')).status, 200);
+  assert.equal((await next()).meta.event, 'SHARING');
+  assert.equal((await post('part/0',buf)).status, 200);
+  assert.equal((await post('ended/1')).status, 200);
+  const part = await next(), tail = await next(), done = await next();
+  assert.equal(part.pcm.length,20*176400);
+  assert.equal(part.images.length,0);
+  assert.equal(tail.meta.start,20);
+  assert.equal(done.meta.event,'FINISHED');
+  assert.equal(done.meta.audioOnly,true);
+  assert.equal(done.meta.frames,0);
+  assert.ok(Math.abs(done.meta.seconds-21.8)<.03);
+  const recent=receiver();
+  await s.recent(recent,1);
+  assert.equal(recent.result.pcm.length,176400);
+  assert.equal(recent.result.images.length,0);
+});

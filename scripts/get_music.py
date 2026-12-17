@@ -24,6 +24,8 @@ def api(endpoint, **params):
     response = HTTP.get(BASE + "/api/" + endpoint, params=params, timeout=(5, 12))
     response.raise_for_status()
     data = response.json()
+    if not isinstance(data, dict):
+        raise ValueError(f"网易云 {endpoint} 返回的数据格式不受支持。")
     if data.get("code") != 200:
         raise ValueError(f"网易云 {endpoint} 返回 {data.get('code')}，请稍后再试。")
     return data
@@ -59,9 +61,44 @@ def key(value):
 
 
 def describe(song):
+    if not isinstance(song, dict) or not isinstance(song.get("id"), int):
+        raise ValueError("缺少网易云曲目编号。")
+    album = song.get("album") or song.get("al") or {}
+    artists = song.get("artists") or song.get("ar") or []
+    duration = song.get("duration") or song.get("dt")
+    if (not isinstance(song.get("name"), str) or not isinstance(album, dict)
+            or not isinstance(artists, list) or not isinstance(duration, (float, int))
+            or not 0 < duration < 86400000):
+        raise ValueError("网易云曲目信息不完整。")
     return dict(id=song["id"], title=song["name"],
-                artists=[a["name"] for a in song["artists"]],
-                album=song["album"]["name"], seconds=song["duration"] / 1000)
+                artists=[a["name"] for a in artists if isinstance(a, dict)
+                         and isinstance(a.get("name"), str)],
+                album=album.get("name") or "", album_id=album.get("id"),
+                seconds=duration / 1000)
+
+
+def search_catalog(query):
+    # The web endpoint sometimes returns an opaque string even with code 200.
+    # Only try the other public catalog on malformed data, never on a denial.
+    for endpoint in ("search/get/", "search/get/web"):
+        result = api(endpoint, s=query, type=1, limit=50, offset=0).get("result")
+        if not isinstance(result, dict):
+            continue
+        rows = result.get("songs")
+        if rows is None and result.get("songCount") == 0:
+            return []
+        if not isinstance(rows, list):
+            continue
+        songs = {}
+        for row in rows:
+            try:
+                track = describe(row)
+            except ValueError:
+                continue
+            songs[track["id"]] = track
+        if songs or not rows:
+            return list(songs.values())
+    raise ValueError("网易云搜索未返回有效曲目列表，请使用公开的网易云单曲链接。")
 
 
 def search(query, out):
@@ -69,11 +106,16 @@ def search(query, out):
     cache = out / ("search-" + hashlib.sha256(key(query).encode()).hexdigest()[:20] + ".json")
     if cache.is_file() and time.time() - cache.stat().st_mtime < 3600:
         try:
-            return json.loads(cache.read_text(encoding="utf-8"))
+            cached = json.loads(cache.read_text(encoding="utf-8"))
+            if (isinstance(cached, list) and cached and all(
+                    isinstance(s, dict) and isinstance(s.get("id"), int)
+                    and isinstance(s.get("title"), str) and isinstance(s.get("artists"), list)
+                    and isinstance(s.get("album"), str) and isinstance(s.get("seconds"), (int, float))
+                    for s in cached)):
+                return cached
         except (ValueError, OSError):
             pass
-    result = api("search/get/web", s=query, type=1, limit=50, offset=0)
-    songs = list({s["id"]: describe(s) for s in result["result"].get("songs", [])}.values())
+    songs = search_catalog(query)
     if songs:
         out.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(songs, ensure_ascii=False), encoding="utf-8")
@@ -86,12 +128,15 @@ def artist_matches(artist, track):
             or any(key(artist) == key(sep.join(names)) for sep in ("/", "、", ",", "&")))
 
 
-def resolve(query, artist, out, duration=None):
+def resolve(query, artist, out, duration=None, album=None):
+    def version(s):
+        return artist_matches(artist, s) and (not album or key(album) == key(s["album"]))
+
     if re.match(r"^https?://", query, re.I):
         sid = link_id(query)
     else:
         def exact(s):
-            return key(s["title"]) == key(query) and artist_matches(artist, s)
+            return key(s["title"]) == key(query) and version(s)
 
         songs = search(query, out)
         matches = list(filter(exact, songs))
@@ -108,10 +153,11 @@ def resolve(query, artist, out, duration=None):
                         candidates=(matches or songs)[:5])
         sid = matches[0]["id"]
     details = api("song/detail/", id=sid, ids=f"[{sid}]")
-    track = next((describe(s) for s in details.get("songs", []) if s["id"] == sid), None)
+    track = next((describe(s) for s in details.get("songs", []) if isinstance(s, dict)
+                  and s.get("id") == sid), None)
     if not track or track["seconds"] <= 0:
         raise ValueError("未取得该单曲的有效版本信息。")
-    if (not artist_matches(artist, track)
+    if (not version(track)
             or (not re.match(r"^https?://", query, re.I) and key(track["title"]) != key(query))):
         return dict(status="version_mismatch", candidates=[track])
     return dict(**track, url=f"{BASE}/song?id={sid}")
@@ -197,12 +243,17 @@ def digest(path):
 def download(track, out):
     sid = track["id"]
     body = api("song/enhance/player/url", ids=f"[{sid}]", br=320000)
-    item = next((i for i in body["data"] if i["id"] == sid), None)
+    items = body.get("data")
+    if not isinstance(items, list):
+        return dict(status="needs_playback", reason="invalid_player_response", **track)
+    item = next((i for i in items if isinstance(i, dict) and i.get("id") == sid), None)
     if not item or not item.get("url") or item.get("freeTrialInfo") is not None:
         reason = "preview_only" if item and item.get("freeTrialInfo") is not None else "no_full_url"
         return dict(status="needs_playback", reason=reason, **track)
+    if item.get("code", 200) != 200 or not isinstance(item["url"], str):
+        return dict(status="needs_playback", reason="no_full_url", **track)
     media = urlsplit(item["url"])
-    md5 = (item.get("md5") or "").lower()
+    md5 = str(item.get("md5") or "").lower()
     ext = item.get("type")
     if (not (media.hostname or "").endswith(".music.126.net")
             or media.scheme not in ("http", "https") or ext not in ("mp3", "m4a", "flac")
@@ -242,6 +293,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="歌名、网易云单曲链接或本地音频路径")
     parser.add_argument("--artist", help="可选歌手名")
+    parser.add_argument("--album", help="可选专辑名，精确匹配，保留同名的不同发行版")
     parser.add_argument("--out", type=Path, default=Path(".music-critic"))
     parser.add_argument("--capture", type=Path, help="核验已确认曲目的系统回录 WAV")
     mode = parser.add_mutually_exclusive_group()
@@ -282,7 +334,7 @@ def acquire(args):
                 or path.suffix.lower() in (".mp3", ".m4a", ".flac", ".wav", ".ogg", ".aac", ".opus", ".ncm")):
             raise ValueError("本地文件不存在。")
     out = args.out.resolve()
-    track = resolve(query, args.artist, out, args.duration)
+    track = resolve(query, args.artist, out, args.duration, args.album)
     if "status" in track:
         return track
     if args.duration is not None and abs(track["seconds"] - args.duration) > 3:

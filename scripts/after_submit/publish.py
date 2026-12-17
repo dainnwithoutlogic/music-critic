@@ -14,6 +14,7 @@ import re
 from string import Template
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, quote, urlsplit
 
 from markdown_it import MarkdownIt
@@ -41,7 +42,7 @@ DIMENSIONS = (
     "歌词与叙事",
     "混音与空间",
     "结构与情绪",
-    "审美评价",
+    "综合评价",
 )
 
 
@@ -253,7 +254,7 @@ def assign_scores(parts, intro, heading, extras):
 
 
 def waveform(path, bars=225):
-    # Decode only a low-rate mono envelope. Do not copy the recording into the card.
+    # Decode only a low-rate mono envelope for the timeline.
     if not path.is_file():
         raise ValueError("音频文件不存在")
     pcm = subprocess.run(
@@ -292,6 +293,27 @@ def waveform(path, bars=225):
     peak = max(energy) or 1
     heights = [max(1, round(21 * (x / peak) ** 1.25)) for x in energy]
     return len(samples) / 4000, "".join(f"M{i*4+2} {22-h}v{h*2}" for i, h in enumerate(heights))
+
+
+def embedded_track(path, expected=None):
+    """Use a seekable MP3 with its own duration header. Never include tags or artwork."""
+    if expected is not None and (not math.isfinite(expected) or expected <= 0):
+        raise ValueError("请提供有效的完整曲长。")
+    if not path.is_file():
+        raise ValueError("音频文件不存在")
+    with TemporaryDirectory() as folder:
+        encoded = Path(folder) / "track.mp3"
+        subprocess.run([
+            "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file,pipe",
+            "-i", str(path.resolve()), "-map", "0:a:0", "-map_metadata", "-1", "-map_chapters", "-1",
+            "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "224k",
+            "-write_xing", "1", str(encoded),
+        ], capture_output=True, check=True, timeout=180)
+        duration, wave = waveform(encoded)
+        if expected is not None and abs(duration - expected) > min(1, expected * .01):
+            raise ValueError("内嵌音频时长与整曲不符，请核对是否为试听或缺段。")
+        data = base64.b64encode(encoded.read_bytes()).decode("ascii")
+        return duration, wave, "data:audio/mpeg;base64," + data
 
 
 def picture(path):
@@ -632,6 +654,8 @@ def render(
     *,
     audio=None,
     listen_url=None,
+    embed_audio=False,
+    expect_seconds=None,
     mv=None,
     still=(),
     title=None,
@@ -645,6 +669,12 @@ def render(
     nine=False,
     original=False,
 ):
+    if embed_audio and listen_url is not None:
+        raise ValueError("--embed-audio 和 --listen-url 分别用于离线内嵌和公开分享，请选一个。")
+    if embed_audio and not audio:
+        raise ValueError("--embed-audio 需要搭配 --audio 本地音频。")
+    if expect_seconds is not None and not embed_audio:
+        raise ValueError("--expect-seconds 请配合 --embed-audio 使用。")
     if mv is not None and audio:
         raise ValueError("可分别生成单曲和 MV 卡片，--audio 和 --mv 请选一个。")
     if listen_url is not None and (not audio or not str(listen_url).startswith("https://")):
@@ -683,7 +713,9 @@ def render(
     duration, wave, source = 0, "", ""
     online = movie_source(listen_url, output) if listen_url else None
     warnings = []
-    if audio:
+    if embed_audio:
+        duration, wave, source = embedded_track(audio, expect_seconds)
+    elif audio:
         duration, wave = waveform(audio.resolve())
         if not online:
             source = media_path(audio, output)
@@ -769,12 +801,14 @@ def render(
         online=escape(online.url) if online else "",
         platform=online.platform if online else "",
         duration=duration,
+        media_policy="data: blob:" if embed_audio else "'self' file: blob:",
         src=f'src="{source}"' if source else "",
         hidden="" if audio else "hidden",
         length=f"{int(duration)//60:02}:{int(duration)%60:02}",
     )
     output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("x", encoding="utf-8") as destination:
+    opener = (lambda name, flags: os.open(name, flags, 0o600)) if embed_audio else None
+    with open(output, "x", encoding="utf-8", opener=opener) as destination:
         destination.write(html)
     return dict(
         path=str(output.resolve()),
@@ -786,7 +820,9 @@ def render(
         scores=len(marks),
         cues=len(starts),
         source_sha256=digest,
-        audio=online.platform if online else ("linked" if source else "none"),
+        audio=(online.platform if online else "embedded" if embed_audio else
+               "linked" if source else "none"),
+        **({"audio_seconds": duration} if embed_audio else {}),
         **({"mv": movie.platform or ("local" if movie.local else "picker"), "stills": len(still)}
            if movie else {}),
         warnings=warnings,
@@ -803,7 +839,10 @@ def main():
     parser.add_argument("-o", "--out", type=Path)
     media = parser.add_mutually_exclusive_group()
     media.add_argument("--audio", type=Path)
-    parser.add_argument("--listen-url", help="公开分享时只保留波形和同版 B 站或 YouTube 回听链接")
+    playback_mode = parser.add_mutually_exclusive_group()
+    playback_mode.add_argument("--listen-url", help="公开分享时只保留波形和同版 B 站或 YouTube 回听链接")
+    playback_mode.add_argument("--embed-audio", action="store_true", help="将本地音频压缩并内嵌，生成可离线播放的单文件 HTML")
+    parser.add_argument("--expect-seconds", type=float, help="内嵌时核验同版全曲秒数")
     media.add_argument("--mv", nargs="?", const="", help="MV 卡片，可附本地视频路径或 B 站、YouTube 网址")
     parser.add_argument("--still", nargs="+", default=[], help="分:秒=镜头标题=图片路径")
     parser.add_argument("--title")
@@ -823,6 +862,8 @@ def main():
             output,
             audio=args.audio,
             listen_url=args.listen_url,
+            embed_audio=args.embed_audio,
+            expect_seconds=args.expect_seconds,
             mv=args.mv,
             still=args.still,
             title=args.title,

@@ -9,22 +9,21 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import wave
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import finish
+
 PUBLISH = SCRIPTS / "after_submit" / "publish.py"
 SONG_TOPICS = (
     "风格与审美", "旋律与和声", "编曲与音色", "节奏与律动", "人声与演绎",
-    "歌词与叙事", "混音与空间", "结构与情绪", "审美评价",
+    "歌词与叙事", "混音与空间", "结构与情绪", "综合评价",
 )
 
 
 class FinishTests(unittest.TestCase):
-    def assert_path_in_command(self, path, result):
-        expected = ("'" + str(path).replace("'", "''") + "'"
-                    if sys.platform == "win32" else shlex.quote(str(path)))
-        self.assertIn(expected, result)
-
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -44,6 +43,24 @@ class FinishTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0 if ok else 2, p.stderr)
         return p.stdout if ok else p.stderr
 
+    def assert_quoted_path(self, path, result):
+        quoted = ("'" + str(path).replace("'", "''") + "'" if sys.platform == "win32"
+                  else shlex.quote(str(path)))
+        self.assertIn(quoted, result)
+
+    def test_delivery_escapes_paths_for_the_host_shell(self):
+        with patch.object(sys, "platform", "darwin"):
+            reply = finish.delivery(self.draft, "abcd", original=True)
+            command = reply.split("```sh\n", 1)[1].splitlines()[0]
+            self.assertEqual(shlex.split(command), [
+                sys.executable if sys.prefix != sys.base_prefix else "python3",
+                "-B", "-X", "utf8", str(PUBLISH), str(self.draft),
+                "--draft-id", "abcd", "--original"])
+        with patch.object(sys, "platform", "win32"):
+            reply = finish.delivery(r"C:\My Songs\O'Brien 词与曲.md", "abcd")
+            self.assertIn("```powershell\n", reply)
+            self.assertIn(r"'C:\My Songs\O''Brien 词与曲.md' --draft-id abcd", reply)
+
     def begin(self):
         self.source.write_bytes(
             "# 沐《薄雾》\r\n\r\n一段导语。\r\n\r\n## 旋律与和声\r\n\r\n"
@@ -54,8 +71,8 @@ class FinishTests(unittest.TestCase):
         self.assertNotRegex(
             result, r"(?i)HTML|卡片|评分|--score|--cue|publish\.py|--draft-id|delivery\.md"
         )
-        self.assert_path_in_command(self.source, result)
-        self.assert_path_in_command(self.draft, result)
+        self.assert_quoted_path(self.source, result)
+        self.assert_quoted_path(self.draft, result)
         self.assertFalse(self.draft.exists())
         self.assertFalse(self.out.exists())
         return re.search(r"--source-id ([0-9a-f]{16})\b", result)[1]
@@ -71,7 +88,7 @@ class FinishTests(unittest.TestCase):
         self.draft.write_bytes(original.replace("一段导语".encode(), "旋律短，和声却一直延伸".encode()))
         result = self.end(source_id)
         self.assertEqual(self.source.read_bytes(), original)
-        self.assert_path_in_command(self.draft, result)
+        self.assert_quoted_path(self.draft, result)
         self.assertNotIn("-初稿.md", result)
         self.assertNotIn("中段的转折", result)
         self.assertIn(str(PUBLISH), result)
@@ -161,7 +178,7 @@ class FinishTests(unittest.TestCase):
         other = self.draft.with_name("O'Brien 词与曲-2.html")
         other.write_bytes(b"previous")
         result = self.run_step("finish.py", self.source)
-        self.assert_path_in_command(self.draft.with_name("O'Brien 词与曲-3.md"), result)
+        self.assert_quoted_path(self.draft.with_name("O'Brien 词与曲-3.md"), result)
         self.assertEqual(self.draft.read_text(encoding="utf8"), "旧稿")
         self.assertEqual(other.read_bytes(), b"previous")
 
@@ -198,16 +215,21 @@ class FinishTests(unittest.TestCase):
         self.assertIn("--source-id", result)
         self.assertIn("--as-is", result)
         self.assertNotIn("--draft-id", result)
-        self.assertIn("1800–3000", result)
+        self.assertIn((SCRIPTS / "after_submit/edit.md").read_text(encoding="utf8").strip(), result)
         self.assertFalse(self.out.exists())
 
-    def test_song_requirements_reach_both_chat_and_file_instructions(self):
+    def test_song_requirements_stay_in_skill_and_out_of_editing_advice(self):
         skill = (SCRIPTS.parent / "SKILL.md").read_text(encoding="utf8")
         self.assertIn("--song", skill)
-        for text in (skill, self.run_step("finish.py", "--text")):
-            self.assertIn("1800–3000", text)
-            positions = [text.index(topic) for topic in SONG_TOPICS]
-            self.assertEqual(sorted(positions), positions)
+        self.assertIn("1800–3000", skill)
+        positions = [skill.index(topic) for topic in SONG_TOPICS]
+        self.assertEqual(sorted(positions), positions)
+        self.draft.write_text("只想改一句。", encoding="utf8")
+        for reply in (self.run_step("finish.py", "--text"),
+                      self.run_step("finish.py", self.draft, "--edit")):
+            self.assertNotIn("1800–3000", reply)
+            for topic in SONG_TOPICS:
+                self.assertNotIn(topic, reply)
 
     def test_new_song_length_boundaries_and_preservation(self):
         for size in (1799, 1800, 3000, 3001):
@@ -226,8 +248,8 @@ class FinishTests(unittest.TestCase):
     def test_new_song_checks_all_nine_bodies_without_restricting_existing_reviews(self):
         parts = [f"## {name}\n\n" + "听" * 230 + "。\n\n" for name in SONG_TOPICS]
         for variant, issue in (
-            (parts[:-1] + ["## 结语\n\n尾声。"], "审美评价"),
-            (parts[:-1] + ["## 审美评价\n\n"], "缺少正文"),
+            (parts[:-1] + ["## 结语\n\n尾声。"], "综合评价"),
+            (parts[:-1] + ["## 综合评价\n\n"], "缺少正文"),
             (parts[::-1], "依次各写一节"),
             (parts + parts[:1], "依次各写一节"),
         ):
@@ -237,6 +259,16 @@ class FinishTests(unittest.TestCase):
                 self.assertIn("--original", self.run_step("finish.py", self.draft, "--as-is"))
         self.draft.write_text("".join(parts) + "## 不足与局限\n\n几处重复。\n\n## 结语\n\n尾声。", encoding="utf8")
         self.assertIn("--original", self.run_step("finish.py", self.draft, "--song"))
+
+    def test_legacy_verdict_passes_without_rewriting_the_original(self):
+        old = (*SONG_TOPICS[:-1], "审美评价｜我会留哪几秒")
+        text = "".join(f"## {name}\n\n" + "听" * 210 + "。\n\n" for name in old)
+        self.draft.write_text(text, encoding="utf8")
+        key = sha256(self.draft.read_bytes()).hexdigest()[:16]
+        self.assertIn(key, self.run_step("finish.py", self.draft, "--song"))
+        self.run_step(PUBLISH, self.draft, "--draft-id", key, "--original")
+        self.assertIn(old[-1], self.out.read_text(encoding="utf8"))
+        self.assertEqual(self.draft.read_text(encoding="utf8"), text)
 
     def test_text_only_never_writes_files_or_mentions_delivery_details(self):
         result = self.run_step("finish.py", "--text")

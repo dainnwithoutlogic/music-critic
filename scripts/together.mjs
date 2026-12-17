@@ -7,11 +7,23 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 
+// The persistent Node REPL does not inherit a shell's activated virtualenv.
 export function pythonCommand() {
   if (process.env.MUSIC_CRITIC_PYTHON) return process.env.MUSIC_CRITIC_PYTHON;
-  if (process.platform === 'win32') return 'python';
-  const local = fileURLToPath(new URL('../.venv/bin/python3', import.meta.url));
-  return existsSync(local) ? local : 'python3';
+  const windows = process.platform === 'win32';
+  const candidates = windows ? ['Scripts/python.exe'] : ['bin/python3', 'bin/python'];
+  for (const relative of candidates) {
+    const path = fileURLToPath(new URL('../.venv/' + relative, import.meta.url));
+    if (existsSync(path)) return path;
+  }
+  return windows ? 'python' : 'python3';
+}
+
+export function tool(name) {
+  if (name === 'python') return pythonCommand();
+  const executable = process.platform === 'win32' ? 'Scripts/' + name + '.exe' : 'bin/' + name;
+  const local = fileURLToPath(new URL('../.venv/' + executable, import.meta.url));
+  return existsSync(local) ? local : name;
 }
 
 // Check only decoded stereo PCM from this module or listen.py. A stereo
@@ -33,7 +45,7 @@ export function nearMono(wav, start) {
 export async function hear(repl, file, start = 0, end = start + 30) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 ||
       end <= start || end - start > 45.001) throw new RangeError('每段需在 0～45 秒内，结束时间大于开始时间');
-  const {stdout: wav} = await promisify(execFile)('ffmpeg', [
+  const {stdout: wav} = await promisify(execFile)(tool('ffmpeg'), [
     '-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-ss', String(start),
     '-i', file, '-t', String(end - start), '-map', '0:a:0', '-ac', '2', '-ar', '44100',
     '-c:a', 'pcm_s16le', '-bitexact', '-f', 'wav', 'pipe:1'
@@ -47,9 +59,8 @@ export async function hear(repl, file, start = 0, end = start + 30) {
 }
 
 export function listen(args = [], cwd = process.cwd(), {lyrics = false} = {}) {
-  const python = pythonCommand();
   const script = fileURLToPath(new URL('./listen.py', import.meta.url));
-  const child = spawn(python, ['-B', '-X', 'utf8', '-u', script, ...args], {
+  const child = spawn(tool('python'), ['-B', '-X', 'utf8', '-u', script, ...args], {
     cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
   });
   const stream = createInterface({input: child.stdout})[Symbol.asyncIterator]();
@@ -66,7 +77,7 @@ export function listen(args = [], cwd = process.cwd(), {lyrics = false} = {}) {
     if (duration) params.push('--duration', String(duration));
     params.push('--', title);
     return new Promise(resolve => {
-      lookup = execFile(python, params, {cwd, windowsHide: true, timeout: 20000}, (err, stdout, stderr) => {
+      lookup = execFile(tool('python'), params, {cwd, windowsHide: true, timeout: 20000}, (err, stdout, stderr) => {
         try {
           const result = JSON.parse(stdout);
           sheet = result.lyrics
@@ -145,7 +156,7 @@ export function listen(args = [], cwd = process.cwd(), {lyrics = false} = {}) {
     if (line.done) return repl.write({event: 'CLOSED', error});
     const item = JSON.parse(line.value);
     if (item.event === 'READY') folder = item.folder;
-    if (lyrics && !stopped && item.event === 'STARTED') {
+    if (lyrics && !stopped && item.event === 'STARTED' && !item.partial_start) {
       started = item;
       pendingLyrics = startLyrics(item);
     }

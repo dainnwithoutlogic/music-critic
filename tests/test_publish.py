@@ -193,6 +193,12 @@ class CardTests(unittest.TestCase):
         self.assertIn("BV1Ektfe4Ewd/?p=2&amp;t=67", page)
         self.assertNotIn("t=180", page)
 
+    def test_online_card_rejects_embedded_recording_before_writing(self):
+        with self.assertRaisesRegex(ValueError, "--embed-audio"):
+            self.make("测试", audio=self.root / "private.wav", embed_audio=True,
+                      listen_url="https://youtu.be/VhEoCOWUtcU")
+        self.assertFalse(self.html.exists())
+
     def test_shareable_audio_requires_verified_track_and_public_page(self):
         for options in (dict(listen_url="https://youtu.be/VhEoCOWUtcU"),
                         dict(listen_url="file:///private", audio=self.draft),
@@ -318,7 +324,8 @@ class CardTests(unittest.TestCase):
         )
         self.assertEqual((receipt["sections"], receipt["scores"], receipt["overall"]), (9, 8, 8.4))
         self.assertIn('aria-controls="part-9" title="跳到总评"', html)
-        self.assertIn('title="第9次尝试">审美评价</span>', html)
+        self.assertIn('title="第1次尝试">风格与审美</span>', html)
+        self.assertIn('title="第9次尝试">综合评价</span>', html)
         self.assertIn(">9.2</b>", html)
         self.assertEqual(html.count('class="section-score"'), 9)
         for i in range(1, 10):

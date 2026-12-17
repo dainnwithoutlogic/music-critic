@@ -12,7 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import finish
 import listen
-import macos_audio as mac
+import macos_system as mac
 
 
 class MacAudio(unittest.TestCase):
@@ -21,20 +21,37 @@ class MacAudio(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.args = SimpleNamespace(sound=False, title=None, artist=None, player="cloudmusic.exe",
-                                    probe=False, duration=None, chunk=1, out=self.root, wait=2)
+                                    probe=False, bundle_id=None, duration=None, chunk=1, out=self.root, wait=2)
 
-    def test_mac_defaults_to_system_audio_without_windows_player(self):
+    def test_mac_requires_explicit_system_mode(self):
         with patch.object(sys, "platform", "darwin"), patch.object(mac, "listen_mac") as backend:
-            listen.listen(self.args)
-            self.assertTrue(self.args.sound)
-            backend.assert_called_once_with(self.args, listen.Take, listen.emit)
-
-    def test_mac_refuses_unverifiable_metadata(self):
-        self.args.title = "Unknown"
-        with patch.object(sys, "platform", "darwin"), patch.object(mac, "listen_mac") as backend:
-            with self.assertRaisesRegex(ValueError, "无法核对"):
+            with self.assertRaisesRegex(RuntimeError, "--app"):
                 listen.listen(self.args)
             backend.assert_not_called()
+
+    def test_native_backend_only_handles_explicit_system_scope_without_pyobjc(self):
+        self.args.sound = True
+        with patch.object(sys, "platform", "darwin"), patch.object(mac, "listen_mac") as backend, \
+                patch.object(listen.platform, "mac_ver", return_value=("14.0", "", "")), \
+                patch.dict(sys.modules, {"macos_audio": None}):
+            self.args.bundle_id = "com.netease.163music"
+            for mode in (True, False):
+                self.args.probe = mode
+                with self.assertRaisesRegex(RuntimeError, "PyObjC"):
+                    listen.listen(self.args)
+            backend.assert_not_called()
+            self.args.bundle_id = None
+            listen.listen(self.args)
+            backend.assert_called_once_with(self.args, listen.Take, listen.emit)
+
+    def test_native_helper_refuses_scoped_or_unrequested_recording(self):
+        with patch.object(mac, "build_helper") as build:
+            with self.assertRaises(ValueError):
+                mac.listen_mac(self.args, listen.Take, listen.emit)
+            self.args.sound, self.args.bundle_id = True, "com.netease.163music"
+            with self.assertRaises(ValueError):
+                mac.listen_mac(self.args, listen.Take, listen.emit)
+            build.assert_not_called()
 
     def test_probe_does_not_open_stream(self):
         self.args.probe = True

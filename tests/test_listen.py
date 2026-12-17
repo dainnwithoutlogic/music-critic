@@ -1,11 +1,14 @@
 """Synthetic PCM and media events only. Does not open an audio device."""
+from contextlib import nullcontext
+import json
+import plistlib
 import sys
 import tempfile
 import unittest
 import wave
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import listen
@@ -18,6 +21,48 @@ def pcm(index):
 def samples(path):
     with wave.open(str(path), "rb") as wav:
         return wav.readframes(wav.getnframes())
+
+
+class ListeningSource(unittest.TestCase):
+    def test_codex_question_includes_three_presets_and_accepts_free_text(self):
+        skill = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf8")
+        prompt = skill.split("functions.request_user_input_async", 1)[1]
+        question, = json.loads(prompt.split("```json", 1)[1].split("```", 1)[0])["questions"]
+        self.assertIn("在哪里听", question["title"])
+        self.assertIn("直接输入", question["title"])
+        self.assertEqual(question["options"][:2], ["网易云音乐", "QQ 音乐"])
+        self.assertIn("网页看视频", question["options"][2])
+        self.assertEqual(len(question["options"]), 3)
+
+    def test_selected_app_resolves_locally_and_fails_closed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            def add(name, bundle):
+                app = root / (name + ".app") / "Contents"
+                app.mkdir(parents=True)
+                (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": bundle}))
+            add("NeteaseMusic", "test.netease")
+            add("QQMusic", "test.qq")
+            add("My Player", "test.other")
+            for choice, expected in [("网易云音乐", "test.netease"), ("QQ 音乐", "test.qq"),
+                                     ("qq音乐", "test.qq"), ("My Player", "test.other")]:
+                self.assertEqual(listen.mac_app_id(choice, [root]), expected)
+            add("QQ音乐", "test.ambiguous")
+            for choice in ["QQ 音乐", "网页看视频", "其他", "", "../My Player"]:
+                with self.assertRaises(ValueError):
+                    listen.mac_app_id(choice, [root])
+
+    def test_only_verified_bundle_reaches_listener(self):
+        with patch.object(sys, "platform", "darwin"), patch.object(listen, "listen") as start, \
+                patch.object(listen, "mac_app_id") as resolve, patch.object(listen, "emit"), \
+                patch.object(sys, "argv", ["listen.py", "--sound", "--app", "QQ 音乐"]):
+            resolve.side_effect = ValueError("未找到应用")
+            self.assertEqual(listen.main(), 2)
+            start.assert_not_called()
+            resolve.side_effect = None
+            resolve.return_value = "test.qq"
+            listen.main()
+            self.assertEqual(start.call_args.args[0].bundle_id, "test.qq")
 
 
 class Listening(unittest.TestCase):
@@ -35,6 +80,90 @@ class Listening(unittest.TestCase):
 
     def feed(self, i, data=None, **kwargs):
         return self.take.feed(pcm(i) if data is None else data, self.info | kwargs, i / 20)
+
+    def test_windows_wasapi_uses_player_clock_and_stops_at_duration(self):
+        pa = MagicMock(paInt16=8, paContinue=0, paInputOverflow=2)
+        device = pa.PyAudio.return_value
+        device.get_default_wasapi_loopback.return_value = dict(
+            isLoopbackDevice=True, index=7, defaultSampleRate=2000, maxInputChannels=1)
+        device.get_default_wasapi_device.return_value = dict(index=2, maxOutputChannels=2)
+
+        def open_stream(**kwargs):
+            if kwargs.get("input"):
+                self.assertEqual(kwargs["input_device_index"], 7)
+                for i in range(8):
+                    kwargs["stream_callback"](pcm(i), 100, None, 0)
+            return MagicMock()
+
+        device.open.side_effect = open_stream
+        states = iter([dict(state="Paused")] + [self.info | dict(duration=.25)] * 7)
+        argv = ["listen.py", "--player", "cloudmusic.exe", "--out", str(self.folder)]
+        with patch.object(sys, "platform", "win32"), patch.object(sys, "argv", argv), \
+                patch.dict(sys.modules, {"pyaudiowpatch": pa}), \
+                patch.object(listen, "media", return_value=nullcontext(lambda: next(states))) as media:
+            self.assertEqual(listen.main(), 0)
+        media.assert_called_once_with("cloudmusic.exe")
+        device.terminate.assert_called_once()
+        events = dict(self.events)
+        self.assertEqual(events["STARTED"]["title"], self.info["title"])
+        self.assertEqual(events["FINISHED"]["reason"], "duration")
+        self.assertEqual(samples(events["FINISHED"]["path"]), b"".join(map(pcm, range(1, 6))))
+
+    def select_macos_app(self):
+        self.args.bundle_id = "com.netease.163music"
+        self.take = listen.Take(self.folder, self.args, 2000, 1)
+        self.info.update(id="first", position=0, rate=1, duration=224.896)
+
+    def test_app_mid_song_stops_at_remaining_time_and_marks_partial(self):
+        self.select_macos_app()
+        for i in range(18):
+            reason = self.feed(i, position=224 + i / 20)
+        started = self.events[0][1]
+        self.assertEqual(started["position"], 224)
+        self.assertTrue(started["partial_start"])
+        self.assertAlmostEqual(started["remaining"], .896)
+        self.assertEqual(reason, "duration")
+        self.assertEqual(self.take.finish(reason), 2)
+        self.assertEqual(self.events[-1][1]["coverage"], "partial")
+        self.assertAlmostEqual(self.take.seconds, .896)
+
+    def test_app_same_title_different_track_id_stops_before_new_samples(self):
+        self.select_macos_app()
+        self.feed(0)
+        self.assertEqual(self.feed(1, id="second"), "track_changed")
+        self.take.finish("track_changed")
+        self.assertEqual(samples(self.folder / "full.wav"), pcm(0))
+        self.assertEqual(self.events[-1][1]["coverage"], "partial")
+
+    def test_app_late_duration_pause_resume_and_exact_stop(self):
+        self.select_macos_app()
+        self.feed(0, duration=None)
+        self.feed(1, duration=1.25)
+        for i in range(2, 202):
+            self.assertIsNone(self.feed(i, state="Paused", duration=1.25))
+        for i in range(202, 225):
+            reason = self.feed(i, position=(i-200)/20, duration=1.25)
+        self.assertEqual(reason, "duration")
+        self.assertEqual(self.take.finish(reason), 0)
+        self.assertEqual([k for k, _ in self.events[:4]], ["STARTED", "DURATION", "PAUSED", "RESUMED"])
+        self.assertEqual(self.take.seconds, 1.25)
+        self.assertEqual(samples(self.folder / "full.wav"),
+                         pcm(0) + pcm(1) + b"".join(map(pcm, range(202, 225))))
+
+    def test_app_rejects_blind_capture_when_now_playing_is_missing(self):
+        self.select_macos_app()
+        for i in range(21):
+            reason = self.feed(i, state="Missing", title="", artist="")
+        self.assertEqual(reason, "media_unavailable")
+        self.assertEqual(self.take.finish(reason), 2)
+        self.assertFalse(list(self.folder.iterdir()))
+
+    def test_app_paused_without_audio_callbacks_can_still_detect_a_track_change(self):
+        self.select_macos_app()
+        self.feed(0)
+        self.assertIsNone(self.take.update_media(self.info | {"state": "Paused"}, 1))
+        self.assertEqual(self.take.update_media(self.info | {"title": "另一首"}, 11), "track_changed")
+        self.assertEqual(self.take.seconds, .05)
 
     def test_live_chunks_pause_and_exact_tail(self):
         self.take.expected = 2.123

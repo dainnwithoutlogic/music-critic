@@ -1,5 +1,6 @@
 'use strict';
 const el = id => document.getElementById(id);
+const audioOnly = document.body.hasAttribute('data-audio-only');
 let stream, recorder, control, timer, started, phase = 'waiting', sequence = 0, pending = 0;
 let sends = Promise.resolve(), finishAction = 'ended', lastReceived = 0;
 
@@ -36,7 +37,7 @@ async function post(action, body) {
 function finish(action) {
   if (phase !== 'watching') return;
   finishAction = action;
-  panel('finishing', '正在收尾', '这一遍看完了', '正在核对最后一段的声音和画面。', '请稍候，先别关闭这个页面。');
+  panel('finishing', '正在收尾', '正在核对最后一段', audioOnly ? '正在接收最后一段声音。' : '正在核对最后一段的声音和画面。', '请稍候，先别关闭这个页面。');
   if (recorder.state !== 'inactive') recorder.stop();
   release();
 }
@@ -56,7 +57,7 @@ function upload({data}) {
     lastReceived = performance.now();
     if (phase !== 'watching') return;
     const warning = stats.seconds > 8 && (!stats.audible ? '还没听到声音，请检查标签页音量。' :
-      !stats.picture ? '画面接近全黑，请检查 MV 是否正常显示。' : '');
+      !audioOnly && !stats.picture ? '画面接近全黑，请检查 MV 是否正常显示。' : '');
     el('hint').textContent = warning || '请保留本页。暂停或拖动进度条也会被记录。';
     el('hint').classList.toggle('alert', !!warning);
   }).catch(() => discard('陪看连接已断开或已被停止。'));
@@ -68,7 +69,7 @@ async function completed() {
   try {
     const result = await post(finishAction + '/' + sequence);
     panel('done', '共享已结束', '回对话聊聊吧', '懂哥收到了约 ' + Math.round(result.seconds) +
-      ' 秒的共享内容。接下来会回看关键段落，再写乐评。', '可以关闭这个页面了。');
+      ' 秒的共享内容。接下来会核对歌曲的首尾和完整性。', '可以关闭这个页面了。');
   } catch (e) { discard(e.message); }
 }
 function retry(message) {
@@ -94,10 +95,15 @@ async function choose() {
   if (video?.getSettings().displaySurface !== 'browser') return retry('请选择一个浏览器标签页。已停止接收其他来源。');
   if (!audio || audio.readyState !== 'live') return retry('缺少声音，请重新选择并勾选「共享标签页音频」。');
   try {
-    const mimeType = ['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']
+    // Chrome requires a video track for the tab chooser. Drop it before encoding.
+    if (audioOnly) video.enabled = false;
+    const mimeType = (audioOnly ? ['audio/webm;codecs=opus'] :
+      ['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus'])
       .find(type => MediaRecorder.isTypeSupported(type));
     if (!mimeType) return retry('当前浏览器无法编码音画，请使用桌面版 Chrome。');
-    recorder = new MediaRecorder(stream, {mimeType, audioBitsPerSecond: 192000, videoBitsPerSecond: 1800000});
+    recorder = audioOnly
+      ? new MediaRecorder(new MediaStream([audio]), {mimeType, audioBitsPerSecond: 192000})
+      : new MediaRecorder(stream, {mimeType, audioBitsPerSecond: 192000, videoBitsPerSecond: 1800000});
     await post('begin');
     if (video.readyState !== 'live' || audio.readyState !== 'live') return discard();
     control = new EventSource('control');
@@ -108,7 +114,10 @@ async function choose() {
     recorder.onerror = () => discard('浏览器无法继续接收音画。');
     video.onended = () => finish('ended');
     audio.onended = () => finish('ended');
-    panel('watching', '正在陪看', '现在可以播放了', '回到刚才选的标签页，从头播放 MV。播完点浏览器的「停止共享」，或在对话里说「看完了」。', '请保留本页。暂停或拖动进度条也会被记录。');
+    panel('watching', audioOnly ? '正在一起听' : '正在陪看', '现在可以播放了',
+      audioOnly ? '回到刚才选的标签页，从头播放歌曲，播完点击「停止共享」。' :
+        '回到刚才选的标签页，从头播放 MV。播完点浏览器的「停止共享」，或在对话里说「看完了」。',
+      '请保留本页。暂停或拖动进度条也会被记录。');
     el('icon').setAttribute('d', 'M2 2h14v14H2Z');
     el('action').disabled = false;
     el('label').textContent = '结束并写乐评';
