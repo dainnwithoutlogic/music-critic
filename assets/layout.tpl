@@ -92,6 +92,9 @@ h1.long {font-size:clamp(31px,4.1vw,49px)}
 .seek:focus-within {outline:1px solid #fff9;outline-offset:4px}
 #replace {display:inline-flex;align-items:center;color:#ffe2c4;text-decoration:underline;text-underline-offset:3px}
 #notice {font-size:13px; flex:1}
+.source-options {display:flex;gap:10px;align-items:center;font-size:13px;padding:9px 2px 0;color:var(--muted);flex-wrap:wrap}
+.source-options button,.source-options a {text-decoration:underline;text-underline-offset:3px;color:var(--red)}
+@media print {.source-options {display:none}}
 .topics {margin-top:32px;padding-bottom:14px;border-bottom:1.4px solid #667873}
 h2 {font:850 25px/1.45 var(--serif);letter-spacing:.02em;display:flex;align-items:baseline;gap:14px}
 h2 small {color:var(--muted);font:12px var(--mono);letter-spacing:.14em}
@@ -345,6 +348,12 @@ $reading_css
     <div id="notice" role="status" hidden>原音频不可用，<button id="replace">选择本机同版音频</button>
       <input type="file" id="file" accept="audio/*" hidden></div>
   </div>
+  <div class="source-options" hidden>
+    <span id="origin-label">点播放键或时间到 $platform 回听</span>
+    <a id="origin" href="$online" target="_blank" rel="noopener noreferrer">打开音源 ↗</a>
+    <button type="button" id="local-track">选择本机同版音频</button>
+    <button type="button" id="remote-track" hidden>切回在线</button>
+  </div>
   $movie
   $scores
   $reading_start
@@ -418,6 +427,31 @@ function initPlayer() {
   const audio = one('#track'), play = one('.play'), slider = one('#scrub');
   const cues = all('[data-start]'), picker = one('#file'), notice = one('#notice');
   const length = Number(slider.max);
+  const origin = one('#origin'), remote = origin.getAttribute('href');
+  let online = Boolean(remote);
+  function chooseSource(useOnline, message = '') {
+    if (!remote) return;
+    online = useOnline;
+    one('.source-options').hidden = false;
+    one('#remote-track').hidden = online;
+    one('#origin-label').textContent = message || (online ? '点播放键或时间到 $platform 回听' : '正在使用本机音频');
+    play.setAttribute('aria-label', online ? '到 $platform 回听选定位置' : '播放');
+    for (const el of cues) {
+      const title = (online ? '到 $platform 回听 ' : '从本机回听 ') + el.dataset.clock;
+      el.title = title;
+      el.setAttribute('aria-label', el.textContent + '，' + title);
+    }
+  }
+  function useOnline(message) {
+    const old = audio.getAttribute('src');
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    if (old?.startsWith('blob:')) URL.revokeObjectURL(old);
+    chooseSource(true, message);
+    setMissing(false);
+    update(0);
+  }
   const time = n => [Math.floor(n/60),Math.floor(n%60)].map(t => String(t).padStart(2,'0')).join(':');
   function setMissing(missing) {
     notice.hidden = !missing;
@@ -425,8 +459,8 @@ function initPlayer() {
     for (const el of all('.player>.time,.seek,.play')) el.hidden = missing;
     for (const cue of cues) cue.disabled = missing;
   }
-  function update() {
-    const t = audio.currentTime || 0;
+  function update(position) {
+    const t = online ? (typeof position === 'number' ? position : Number(slider.value)) : (audio.currentTime || 0);
     one('#elapsed').textContent = time(t);
     slider.value = t;
     slider.setAttribute('aria-valuetext',time(t));
@@ -434,32 +468,48 @@ function initPlayer() {
     const point = Math.max(-1,...cues.map(el => +el.dataset.start).filter(s => s <= t && t-s < 6));
     for (const el of cues) el.classList.toggle('active', +el.dataset.start === point && !audio.paused);
     document.body.classList.toggle('playing',!audio.paused);
-    play.setAttribute('aria-label',audio.paused ? '播放' : '暂停');
+    if (!online) play.setAttribute('aria-label',audio.paused ? '播放' : '暂停');
   }
   async function listen(start) {
+    if (online) {
+      const seconds = Math.floor(start ?? Number(slider.value));
+      const target = new URL(remote);
+      target.searchParams.set('t', seconds + (target.hostname.endsWith('youtube.com') ? 's' : ''));
+      window.open(target.href, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (!notice.hidden) { picker.click(); return; }
     if (start != null) audio.currentTime = start;
     try { await audio.play(); }
     catch (err) { if (err.name !== 'AbortError') setMissing(true); }
   }
   for (const event of ['play','pause','timeupdate','seeked','ended']) audio.addEventListener(event,update);
-  audio.addEventListener('error', () => setMissing(true));
+  audio.addEventListener('error', () => {
+    if (!remote) setMissing(true);
+    else if (!online) useOnline('文件无法播放，已切回在线音源');
+  });
   audio.addEventListener('loadedmetadata', () => {
-    const mismatch = Math.abs(audio.duration-length)>3;
+    const mismatch = !Number.isFinite(audio.duration) || Math.abs(audio.duration-length)>3;
+    if (mismatch && remote) return useOnline('时长不符，已切回在线音源');
     setMissing(mismatch);
     if (mismatch) audio.pause();
     if (mismatch) notice.firstChild.textContent = '时长不匹配，请';
   });
-  setMissing(!audio.hasAttribute('src') || Boolean(audio.error));
+  chooseSource(online);
+  setMissing(!online && (!audio.hasAttribute('src') || Boolean(audio.error)));
+  one('#local-track').onclick = () => picker.click();
+  one('#remote-track').onclick = () => useOnline();
   play.onclick = () => audio.paused ? listen() : audio.pause();
-  slider.oninput = () => { audio.currentTime = Number(slider.value); update(); };
+  slider.oninput = () => { if (!online) audio.currentTime = Number(slider.value); update(); };
   for (const el of cues) el.onclick = event => {
+    if (online) { update(+el.dataset.start); return; }
     event.preventDefault();
     listen(+el.dataset.start);
   };
   one('#replace').onclick = () => picker.click();
   picker.onchange = () => {
     if (!picker.files.length) return;
+    chooseSource(false);
     if (audio.src.startsWith('blob:')) URL.revokeObjectURL(audio.src);
     audio.src = URL.createObjectURL(picker.files[0]);
     picker.value = '';

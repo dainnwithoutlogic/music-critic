@@ -424,7 +424,7 @@ def filmstrip(stills, movie, starts, warnings):
     )
 
 
-def playback(md, duration, tokens, cues, warnings, movie=None):
+def playback(md, duration, tokens, cues, warnings, movie=None, online=None):
     """Turn explicit timecodes and optional unique phrases into accessible controls."""
     if not duration and movie is None:
         return []
@@ -460,9 +460,10 @@ def playback(md, duration, tokens, cues, warnings, movie=None):
             return escape(phrase)
         starts.append(start)
         phrase = escape(phrase)
-        if movie:
-            label = f"在 {movie.platform} 回看" if movie.url else "回看 MV"
-            return movie.control(
+        if movie or online:
+            target = movie or online
+            label = f"在 {target.platform} {action}" if target.url else "回看 MV"
+            return target.control(
                 f'class="listen-word" data-start="{start:g}" data-clock="{clock}" '
                 f'title="{label} {clock}" aria-label="{phrase}，{label} {clock}"',
                 phrase, start,
@@ -630,6 +631,7 @@ def render(
     output,
     *,
     audio=None,
+    listen_url=None,
     mv=None,
     still=(),
     title=None,
@@ -645,6 +647,8 @@ def render(
 ):
     if mv is not None and audio:
         raise ValueError("可分别生成单曲和 MV 卡片，--audio 和 --mv 请选一个。")
+    if listen_url is not None and (not audio or not str(listen_url).startswith("https://")):
+        raise ValueError("--listen-url 需要同版 --audio 和已核对的 B 站或 YouTube HTTPS 链接。")
     if still and mv is None:
         raise ValueError("镜头图片请配合 --mv 使用。")
     if (
@@ -677,12 +681,14 @@ def render(
     # The original table is already in the article. Do not duplicate it as a new rubric.
     ring, board = scorecard(total, final, {} if original and not score else marks)
     duration, wave, source = 0, "", ""
+    online = movie_source(listen_url, output) if listen_url else None
     warnings = []
     if audio:
         duration, wave = waveform(audio.resolve())
-        source = media_path(audio, output)
+        if not online:
+            source = media_path(audio, output)
     movie = movie_source(mv, output) if mv is not None else None
-    starts = playback(md, duration, tokens, cue, warnings, movie)
+    starts = playback(md, duration, tokens, cue, warnings, movie, online)
 
     def prose(seq):
         return md.renderer.render(seq, md.options, {})
@@ -760,6 +766,8 @@ def render(
         limits=limits_html,
         closing=closing_html,
         wave=wave,
+        online=escape(online.url) if online else "",
+        platform=online.platform if online else "",
         duration=duration,
         src=f'src="{source}"' if source else "",
         hidden="" if audio else "hidden",
@@ -778,7 +786,7 @@ def render(
         scores=len(marks),
         cues=len(starts),
         source_sha256=digest,
-        audio="linked" if source else "none",
+        audio=online.platform if online else ("linked" if source else "none"),
         **({"mv": movie.platform or ("local" if movie.local else "picker"), "stills": len(still)}
            if movie else {}),
         warnings=warnings,
@@ -795,6 +803,7 @@ def main():
     parser.add_argument("-o", "--out", type=Path)
     media = parser.add_mutually_exclusive_group()
     media.add_argument("--audio", type=Path)
+    parser.add_argument("--listen-url", help="公开分享时只保留波形和同版 B 站或 YouTube 回听链接")
     media.add_argument("--mv", nargs="?", const="", help="MV 卡片，可附本地视频路径或 B 站、YouTube 网址")
     parser.add_argument("--still", nargs="+", default=[], help="分:秒=镜头标题=图片路径")
     parser.add_argument("--title")
@@ -813,6 +822,7 @@ def main():
             args.review,
             output,
             audio=args.audio,
+            listen_url=args.listen_url,
             mv=args.mv,
             still=args.still,
             title=args.title,

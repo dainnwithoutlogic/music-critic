@@ -178,6 +178,28 @@ class CardTests(unittest.TestCase):
         self.assertIn('id="compare"', page)
         self.assertNotIn('href="https:', page)
 
+    @patch.object(card, "waveform", return_value=(548.2, "M2 15v14"))
+    def test_shareable_album_keeps_wave_but_never_the_local_path(self, waveform):
+        receipt, page = self.make(
+            "# 《Test》\n\n## 听歌\n\n01:07 和 08:28。\n\n[引用 03:00](https://example.org/)",
+            original=True, audio=self.root / "private-original.wav",
+            listen_url="https://www.bilibili.com/video/BV1Ektfe4Ewd/?p=2&from=test",
+        )
+        self.assertEqual((receipt["cues"], receipt["audio"]), (2, "B 站"))
+        self.assertNotIn("private-original", page)
+        self.assertNotIn("from=test", page)
+        self.assertIn("M2 15v14", page)
+        self.assertIn("BV1Ektfe4Ewd/?p=2&amp;t=508", page)
+        self.assertIn("BV1Ektfe4Ewd/?p=2&amp;t=67", page)
+        self.assertNotIn("t=180", page)
+
+    def test_shareable_audio_requires_verified_track_and_public_page(self):
+        for options in (dict(listen_url="https://youtu.be/VhEoCOWUtcU"),
+                        dict(listen_url="file:///private", audio=self.draft),
+                        dict(listen_url="https://example.com/", audio=self.draft)):
+            with self.assertRaises(ValueError):
+                self.make("文字", **options)
+
     def test_local_movie_links_and_cues_need_no_audio(self):
         path = self.root / "sample #1.mp4"
         path.write_bytes(b"movie")

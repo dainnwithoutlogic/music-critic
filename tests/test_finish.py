@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,11 @@ SONG_TOPICS = (
 
 
 class FinishTests(unittest.TestCase):
+    def assert_path_in_command(self, path, result):
+        expected = ("'" + str(path).replace("'", "''") + "'"
+                    if sys.platform == "win32" else shlex.quote(str(path)))
+        self.assertIn(expected, result)
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -48,8 +54,8 @@ class FinishTests(unittest.TestCase):
         self.assertNotRegex(
             result, r"(?i)HTML|卡片|评分|--score|--cue|publish\.py|--draft-id|delivery\.md"
         )
-        self.assertIn("O''Brien 词与曲-初稿.md", result)
-        self.assertIn("O''Brien 词与曲.md", result)
+        self.assert_path_in_command(self.source, result)
+        self.assert_path_in_command(self.draft, result)
         self.assertFalse(self.draft.exists())
         self.assertFalse(self.out.exists())
         return re.search(r"--source-id ([0-9a-f]{16})\b", result)[1]
@@ -65,7 +71,7 @@ class FinishTests(unittest.TestCase):
         self.draft.write_bytes(original.replace("一段导语".encode(), "旋律短，和声却一直延伸".encode()))
         result = self.end(source_id)
         self.assertEqual(self.source.read_bytes(), original)
-        self.assertIn("O''Brien 词与曲.md", result)
+        self.assert_path_in_command(self.draft, result)
         self.assertNotIn("-初稿.md", result)
         self.assertNotIn("中段的转折", result)
         self.assertIn(str(PUBLISH), result)
@@ -155,7 +161,7 @@ class FinishTests(unittest.TestCase):
         other = self.draft.with_name("O'Brien 词与曲-2.html")
         other.write_bytes(b"previous")
         result = self.run_step("finish.py", self.source)
-        self.assertIn("O''Brien 词与曲-3.md", result)
+        self.assert_path_in_command(self.draft.with_name("O'Brien 词与曲-3.md"), result)
         self.assertEqual(self.draft.read_text(encoding="utf8"), "旧稿")
         self.assertEqual(other.read_bytes(), b"previous")
 
