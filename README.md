@@ -1,38 +1,30 @@
 [![乐评懂哥 — 有些乐评，读到一半就想把歌倒回去。](docs/assets/banner.png)](https://dainnwithoutlogic.github.io/music-critic/)
 
 <p align="center">
-  <strong><a href="https://dainnwithoutlogic.github.io/music-critic/">▶ 打开《Runaway》示例</a></strong>
+  <strong><a href="https://dainnwithoutlogic.github.io/music-critic/song.html">▶ 边听《Runaway》边读乐评</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://dainnwithoutlogic.github.io/music-critic/song.html">歌曲卡片</a>
-  &nbsp; · &nbsp;
-  <a href="https://dainnwithoutlogic.github.io/music-critic/mv.html">MV 卡片</a>
+  <a href="https://dainnwithoutlogic.github.io/music-critic/">项目主页</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/dainnwithoutlogic/music-critic/releases/latest/download/music-critic.zip">下载 Skill ↓</a>
 </p>
 
-**乐评懂哥** 是一个中文 Codex Skill。你可以放一首歌，问它一句「第二遍副歌怎么听着更近了？」它可以回到那几秒听伴奏、人声和混音，也可以去找制作人聊过这首歌的访谈。聊到满意，把原评做成一张能回听的 HTML 卡片，喜欢的那几段话都还在。
+**乐评懂哥** 是一个中文 Codex Skill。给它一首歌，或者直接说歌名和歌手。它会先听完整首，再和你聊哪几句唱得好，哪一段舍不得剪，也可以找来主创访谈一起读。聊完把原文和整首歌做成一个 HTML 文件，点正文里的时间就能回听。
 
-## A 面　Kanye West feat. Pusha T《Runaway》
+## Kanye West feat. Pusha T《Runaway》
 
-> Pusha 唱完那句刻薄话，痛痛快快地走了。Kanye 光是留在原地支支吾吾，就有三分钟的弦乐陪着。轮到那个姑娘呢？她在这首歌里做过最具体的一件事，是查了封邮件。
+> 一首九分多钟的歌，听到第五分钟，我嫌他怎么又要敬酒了。听到第八分钟，隔着那么厚一层失真，能认出他还在唱这几句，我居然特别高兴。
 
-[![歌曲乐评《她要真走了呢？》点正文里的时间，可以从 04:35 听起。](docs/assets/song-preview.png)](https://dainnwithoutlogic.github.io/music-critic/song.html)
+[![《Runaway》专辑版歌曲卡片，点击时间可以回听。](docs/assets/song-preview.png)](https://dainnwithoutlogic.github.io/music-critic/song.html)
 
-[打开歌曲卡片](https://dainnwithoutlogic.github.io/music-critic/song.html)，在「混音与空间」里先点 **08:28**，再听 **01:07**。尾声听起来像电吉他，里面还能听出前面唱过的哪几个字？公开版跳到 B 站音源，有同版文件也可以直接选进卡片里听。
+[打开完整卡片](https://dainnwithoutlogic.github.io/music-critic/song.html) · [阅读原文](examples/Runaway.md) · [听 9 分 08 秒的专辑版](https://www.bilibili.com/video/BV1Ektfe4Ewd/)
+
+这篇乐评有 22 个回听点。可以先听 **02:51** 和 **05:25**，再对照 **01:07** 和 **08:28**，听听尾奏里 Kanye 唱了什么。公开版链接到 B 站同版音源，选入本机同版音频后可以直接在卡片里听。
 
 普通乐评会先自行找歌，依次查网易云、Apple Music、YouTube、B 站的同一版本。完整听过才写正式乐评和评分。制作本地卡片时，默认将可保存的同版录音嵌入 HTML，断网也能拖动播放进度和点击正文时间回听。
 
 新写单曲 Reaction 默认 **1800–3000 字，按九个维度展开**。从风格、旋律、编曲、律动、人声、歌词、混音、结构，一路写到最后的综合评价。想盲听、写短评，或者只聊那一下鼓，直接说就好。
 
-## B 面　那一桌人，怎么好意思鼓掌的？
-
-> 她那副长指甲实在碍事，两只手翘着往一块儿碰，笑得越来越开心。我还挺高兴她喜欢这首歌的。前面有一阵，我差点也跟桌边那帮人一样，自作主张地替她想好了该有什么反应。
-
-[![《Runaway》短片的群舞和独舞，20:42 与 20:44 并排对照。](docs/assets/mv-preview.png)](https://dainnwithoutlogic.github.io/music-critic/mv.html)
-
-[打开 MV 卡片](https://dainnwithoutlogic.github.io/music-critic/mv.html)，点 **20:42**，在「对照」里选 **20:44**。同一扇绿门前，两秒钟，舞者们去哪儿了？时间对应环球音乐中国发布的[短片版](https://www.bilibili.com/video/BV1rh411X7Vs/)，文章细看晚宴和芭蕾这一段。
-
-MV 的篇幅和章节跟着作品走。已经写好的文章转成卡片时，保留原来的措辞、例子、表格、分数和出处。正文可以离线读，也能打印成 PDF。
+把已有的乐评做成卡片时，保留原来的措辞、例子、表格、分数和出处。文章可以离线读，也能打印成 PDF。
 
 ## 安装
 
@@ -68,7 +60,6 @@ Node 会自动找到上面的虚拟环境，也可以用 `MUSIC_CRITIC_PYTHON` �
 | 听歌写长评 | 用 `$music-critic` 听这首歌。第二遍副歌好像比第一遍更近，帮我找找哪里变了。 |
 | 查创作背景 | 找找主创谈这张专辑的访谈，再听听他们想做的东西在这首歌里有没有奏效。 |
 | 只凭听感 | 这次盲听，别查资料。先说最让你想倒回去的地方。 |
-| 一起看 MV | 我在浏览器放 MV，咱们一起看。帮我留意副歌第二次出现时，镜头有没有换位置。 |
 | 保留原评 | 把刚才那篇原样做成 HTML 卡片，别缩写。提到具体声音的地方加上回听点。 |
 
 ### 按用法准备环境
@@ -97,9 +88,9 @@ Mac 上的应用回录使用 PyObjC。仅在明确选择整机回录且缺少 Py
 <details>
 <summary><strong>原稿、实现与本地测试</strong></summary>
 
-[歌曲原稿](examples/Runaway.md) · [MV 原稿](examples/Runaway-MV.md) · [Pusha T 谈这段客串](https://www.complex.com/music/a/insanulahmed/pusha-t-essentials-songs)
+[歌曲原稿](examples/Runaway.md) · [Emile 谈录音过程](https://www.complex.com/music/a/daniel-isenberg/emile-tells-all-the-stories-behind-his-classic-records) · [Pusha T 谈这段客串](https://www.complex.com/music/a/insanulahmed/pusha-t-essentials-songs)
 
-完整仓库中的 `docs/index.html` 可以直接打开。两篇示例均由随仓库发布的脚本从原稿生成。轻量包省去了示例和测试。
+完整仓库中的 `docs/index.html` 可以直接打开。歌曲卡片由本仓库的脚本从原稿生成。轻量包省去了示例和测试。
 
 | 入口 | 内容 |
 | --- | --- |
@@ -127,4 +118,4 @@ node --test tests/test_watch.mjs tests/test_online.mjs
 
 [MIT](LICENSE) · © 2026 dainnwithoutlogic
 
-《Runaway》歌曲与短片的权利归各自权利人。文中小幅静帧用于对应镜头的评论与比较，不属于本项目的 MIT 授权范围。红色琴键封面为本次乐评另行设计。仓库不分发整首录音或影片。
+《Runaway》的音乐和录音权利归各自权利人，仓库和安装包不含歌曲录音。红色琴键封面为本次乐评另行设计。
