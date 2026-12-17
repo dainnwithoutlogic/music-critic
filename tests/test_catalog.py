@@ -68,6 +68,17 @@ class CatalogTests(unittest.TestCase):
                 web.assert_not_called()
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "需要 FFmpeg")
+    def test_duration_includes_last_partial_packet_and_still_rejects_previews(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "stereo.wav"
+            with wave.open(str(path), "wb") as f:
+                f.setparams((2, 2, 44100, 0, "NONE", ""))
+                f.writeframes(bytes([0, 16, 0, 240]) * 55125)
+            self.assertEqual(music.verify(path, 1.25), 1.25)
+            with self.assertRaisesRegex(ValueError, "时长不符"):
+                music.verify(path, 9)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "需要 FFmpeg")
     def test_allowed_audio_uses_verified_bytes_only(self):
         buf = io.BytesIO()
         with wave.open(buf, "wb") as f:

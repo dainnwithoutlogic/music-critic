@@ -218,16 +218,21 @@ def edition_reference(candidates, duration):
 
 def verify(path, expected=None):
     """Decode the complete stream. A valid header alone can hide a partial file."""
+    # In some FFmpeg versions the progress clock stops at the *start* of
+    # the last packet. Count decoded samples per channel at a known rate.
+    rate = 48000
+    filters = (f"volumedetect,aresample={rate},"
+               "astats=measure_perchannel=none:measure_overall=Number_of_samples")
     result = subprocess.run(
         ["ffmpeg", "-nostdin", "-hide_banner", "-xerror", "-nostats",
          "-protocol_whitelist", "file,pipe", "-i", str(path), "-map", "0:a:0",
-         "-af", "volumedetect", "-progress", "pipe:1", "-f", "null", "-"],
+         "-af", filters, "-f", "null", "-"],
         capture_output=True, timeout=120)
-    times = re.findall(rb"out_time_us=(\d+)", result.stdout)
+    samples = re.search(rb"Number of samples: (\d+)", result.stderr)
     peak = re.search(rb"max_volume: (-?[0-9.]+) dB", result.stderr)
-    if result.returncode or not times or not peak:
+    if result.returncode or not samples or not peak:
         raise ValueError("无法完整解码音频。")
-    length = int(times[-1]) / 1e6
+    length = int(samples[1]) / rate
     if length <= 0 or float(peak[1]) <= -90:
         raise ValueError("空音频或全程静音。")
     if expected and abs(length - expected) > min(3, expected * .04):

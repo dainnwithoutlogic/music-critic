@@ -28,5 +28,5 @@ jobs:
           fi
       - name: Run unit tests and compile the system audio helper
         run: python3 -B -X utf8 -m unittest discover -s tests -p "test_*.py" -v
-      - name: Check browser streaming with synthetic video
-        run: node --test tests/test_watch.mjs
+      - name: Check browser streaming and complete audio playback
+        run: node --test tests/test_watch.mjs tests/test_online.mjs
