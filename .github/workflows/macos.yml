@@ -1,0 +1,32 @@
+name: macOS
+on:
+  push:
+    paths: ["scripts/**", "assets/**", "tests/**", "requirements.txt", ".github/workflows/macos.yml"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: |
+          python3 -m pip install -r requirements.txt
+          if ! command -v ffmpeg >/dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
+      - name: Run unit tests and compile the system audio helper
+        run: python3 -B -X utf8 -m unittest discover -s tests -p "test_*.py" -v
+      - name: Check browser streaming with synthetic video
+        run: node --test tests/test_watch.mjs

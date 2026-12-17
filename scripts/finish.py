@@ -4,13 +4,17 @@ import argparse
 from hashlib import sha256
 from pathlib import Path
 import re
+import shlex
+import sys
 
 
 HERE = Path(__file__).resolve().parent
 STEPS = HERE / "after_submit"
 
 
-def ps_quote(path):
+def shell_quote(path):
+    if sys.platform != "win32":
+        return shlex.quote(str(path))
     return "'" + str(path).replace("'", "''") + "'"
 
 
@@ -88,11 +92,14 @@ def editing():
 
 
 def delivery(path, draft_id, *, original=False):
-    publisher = ps_quote(STEPS / "publish.py")
-    command = f"python -B -X utf8 {publisher} {ps_quote(path)} --draft-id {draft_id}"
+    publisher = shell_quote(STEPS / "publish.py")
+    command = f"python -B -X utf8 {publisher} {shell_quote(path)} --draft-id {draft_id}"
     if original:
         command += " --original"
     instructions = (STEPS / "delivery.md").read_text(encoding="utf-8")
+    if sys.platform != "win32":
+        instructions = instructions.replace("PowerShell", "终端").replace("```powershell", "```sh")
+        command = "python3" + command[len("python"):]
     return instructions.replace("{{command}}", command)
 
 
@@ -104,13 +111,14 @@ def handoff(source, final=None, source_id=None, as_is=False, edit=False, song=Fa
         return delivery(source, original_id, original=True)
     if final is None:
         target = final_path(source)
+        python = "python" if sys.platform == "win32" else "python3"
         return (
             f"{editing()}\n\n若正文已完整，可用以下命令直接交稿。\n"
-            f"python -B -X utf8 {ps_quote(HERE / 'finish.py')} {ps_quote(source)} --as-is\n\n"
-            f"需要改写时，保留初稿，另存定稿到 {ps_quote(target)}。"
+            f"{python} -B -X utf8 {shell_quote(HERE / 'finish.py')} {shell_quote(source)} --as-is\n\n"
+            f"需要改写时，保留初稿，另存定稿到 {shell_quote(target)}。"
             "\n保存后执行下面的命令，按下一份回执完成交付。\n\n"
-            f"python -B -X utf8 {ps_quote(HERE / 'finish.py')} {ps_quote(source)} "
-            f"--source-id {original_id} --final {ps_quote(target)}"
+            f"{python} -B -X utf8 {shell_quote(HERE / 'finish.py')} {shell_quote(source)} "
+            f"--source-id {original_id} --final {shell_quote(target)}"
         )
     if original_id != source_id:
         raise ValueError("初稿与交稿时不符，请核对文件和初稿编号。")

@@ -3,7 +3,9 @@ name: music-critic
 description: 乐评懂哥。用户想听歌曲 Reaction、说“乐评一下”、分析 MV、将已有乐评做成 HTML 卡片、邀请一起听歌或一起看 MV 再写乐评、按歌名或链接找歌、查歌词时使用。支持浏览器标签页陪看、本地音频和网易云音乐。
 ---
 
-明确邀请“一起看 MV”“我在 B 站放，你看完评一下”等，按 [浏览器陪看](references/mv.md) 接收用户选定标签页的画面和声音。只有明确邀请一起听歌或回录时才按 [一起听歌](references/live.md) 监听 Windows 系统声音。其他音源、找歌与查词见 [音源与歌词](references/audio.md)。仅提及 MV 或给出链接不启动共享。
+明确邀请“一起看 MV”“我在 B 站放，你看完评一下”等，按 [浏览器陪看](references/mv.md) 接收用户选定标签页的画面和声音。只有明确邀请一起听歌或回录时才按 [一起听歌](references/live.md) 监听 Windows 或 macOS 的系统声音。其他音源、找歌与查词见 [音源与歌词](references/audio.md)。仅提及 MV 或给出链接不启动共享。
+
+在 Mac 上，下文示例中的 `python` 用 `python3`，路径用实际的 POSIX 绝对路径。装在虚拟环境时可以把 `MUSIC_CRITIC_PYTHON` 指向该环境的解释器，让 Node 也能找到它。
 
 新写单曲乐评或歌曲 Reaction 时，除非用户另有要求，正文默认 **1800–3000 字**，聊天回复和 HTML 卡片采用相同标准。以下九个维度必须按顺序各写一节，用维度名作二级标题，可在标题后加副题。
 

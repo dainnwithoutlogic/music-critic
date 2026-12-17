@@ -211,7 +211,7 @@ class Take:
         return 2 if partial else 0
 
 
-def listen(args):
+def listen_windows(args):
     import pyaudiowpatch as pa
 
     with ExitStack() as stack:
@@ -285,6 +285,18 @@ def listen(args):
         except RuntimeError:
             reason = "media_unavailable"
     return take.finish(reason)
+
+
+def listen(args):
+    if sys.platform == "darwin":
+        from macos_audio import listen_mac
+        if args.title or args.artist or args.player != "cloudmusic.exe":
+            raise ValueError("Mac 按声音开始，无法核对播放器身份。请移除 --title、--artist 和 --player 后另行核对。")
+        args.sound = True
+        return listen_mac(args, Take, emit)
+    if sys.platform != "win32":
+        raise RuntimeError("系统回录支持 macOS 13+ 和 Windows。也可直接提供本地音频。")
+    return listen_windows(args)
 
 
 def main():

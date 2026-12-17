@@ -158,7 +158,8 @@ export async function watch({open = true} = {}) {
   let opened = false;
   if (open) {
     try {
-      await run('python', ['-B', '-c', openUrl, url], {windowsHide: true, timeout: 6000});
+      const python = process.env.MUSIC_CRITIC_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+      await run(python, ['-B', '-c', openUrl, url], {windowsHide: true, timeout: 6000});
       opened = true;
     } catch { /* READY also carries a manual link for a non-default browser. */ }
   }

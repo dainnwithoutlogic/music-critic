@@ -39,8 +39,9 @@ export async function hear(repl, file, start = 0, end = start + 30) {
 }
 
 export function listen(args = [], cwd = process.cwd(), {lyrics = false} = {}) {
+  const python = process.env.MUSIC_CRITIC_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
   const script = fileURLToPath(new URL('./listen.py', import.meta.url));
-  const child = spawn('python', ['-B', '-X', 'utf8', '-u', script, ...args], {
+  const child = spawn(python, ['-B', '-X', 'utf8', '-u', script, ...args], {
     cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
   });
   const stream = createInterface({input: child.stdout})[Symbol.asyncIterator]();
@@ -57,7 +58,7 @@ export function listen(args = [], cwd = process.cwd(), {lyrics = false} = {}) {
     if (duration) params.push('--duration', String(duration));
     params.push('--', title);
     return new Promise(resolve => {
-      lookup = execFile('python', params, {cwd, windowsHide: true, timeout: 20000}, (err, stdout, stderr) => {
+      lookup = execFile(python, params, {cwd, windowsHide: true, timeout: 20000}, (err, stdout, stderr) => {
         try {
           const result = JSON.parse(stdout);
           sheet = result.lyrics

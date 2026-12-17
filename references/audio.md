@@ -4,6 +4,8 @@
 
 在任务工作目录执行，替换 `<skill>` 为 Skill 目录。需 Python 3.11+、requests 和 PATH 中的 ffmpeg。下列任选一个。只获取音频或盲听省略 `--lyrics`，只查版本用 `--resolve-only`，只查词用 `--lyrics-only`。盲听、要求离线时不做在线检索。
 
+macOS 终端用 `python3`，例如 `python3 -B -X utf8 "<skill>/scripts/get_music.py" "$HOME/Music/song.flac" --lyrics`。Node 示例里的文件名也可以用 Mac 绝对路径。
+
 ```powershell
 python -B -X utf8 "<skill>/scripts/get_music.py" "D:\Music\song.flac" --lyrics
 python -B -X utf8 "<skill>/scripts/get_music.py" "歌名" --artist "已知歌手" --lyrics
